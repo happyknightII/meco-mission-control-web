@@ -169,6 +169,7 @@ export function AppSidebar({
         <AppSidebarQuickActions
           isCollapsed={isCollapsed}
           onToggleSidebar={handleSidebarFoldClick}
+          onSignIn={canSignIn && localMode === "demo" ? onSignIn : undefined}
           onOpenProfileEditor={onOpenProfileEditor}
           sessionUser={sessionUser}
         />

@@ -1,4 +1,5 @@
 import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
+import { isMemberActiveInSeason, isStudentRole } from "@/lib/appUtils/common";
 import { workspaceNow } from "@/lib/dateUtils";
 import { useMemo, useState } from "react";
 import { TopbarResponsiveSearch } from "@/features/workspace/shared/filters/TopbarResponsiveSearch";
@@ -31,6 +32,8 @@ interface HomeViewProps {
   onOpenAllActions: () => void;
   onOpenTask: (taskId: string) => void;
   onLogWork: (taskId: string) => void;
+  onReview?: (taskId: string) => void;
+  timerKey: string | null;
   onOpenSchedule: (milestoneId: string) => void;
   projectId?: string | null;
   scopeLabel?: string;
@@ -59,7 +62,7 @@ function ProjectMeeting({ projectId, label }: { projectId: string; label: string
   </section>;
 }
 
-export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem, onOpenAllActions, onOpenTask, onLogWork,
+export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem, onOpenAllActions, onOpenTask, onLogWork, onReview, timerKey,
   onOpenSchedule, signedInMemberId = null, projectId = null, scopeLabel = "All projects", today = workspaceNow() }: HomeViewProps) {
   const [search, setSearch] = useRememberedViewState("home.search", "");
   const [workGroup, setWorkGroup] = useRememberedViewState<HomePressureBucket>("home.work.group", "team");
@@ -69,7 +72,7 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
     [activePersonFilter, bootstrap, projectId, search]);
   const searching = !!search.trim();
   const yourTasks = searching ? model.tasks : buildHomeYourTasks(model.tasks, signedInMemberId);
-  const unassignedTasks = searching ? [] : buildHomeUnassignedTasks(model.tasks);
+  const unassignedTasks = useMemo(() => searching ? [] : buildHomeUnassignedTasks(model.tasks), [model.tasks, searching]);
   const workItems = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     const scopedTaskIds = new Set(model.tasks.map(task => task.id));
@@ -78,7 +81,9 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
         : `${item.title} ${item.detail}`.toLocaleLowerCase().includes(query));
   }, [activePersonFilter, bootstrap, projectId, search, today, model.tasks]);
   const member = bootstrap.members.find(person => person.id === signedInMemberId);
-  const demo = getLocalWorkspaceMode() === "demo";
+  const mode = getLocalWorkspaceMode();
+  const demo = mode === "demo";
+  const projects = useMemo(() => new Map(bootstrap.projects.map(p => [p.id, p])), [bootstrap.projects]);
   const priorities = useMemo(() => {
     if (!member && !demo) return [];
     const risks = new Map(workItems.filter(item => item.source === "risk").map(item => [item.recordId, item]));
@@ -101,18 +106,44 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
       memberId: member?.id ?? null,
       mentor: demo || member?.role === "mentor" || member?.role === "admin",
     });
-    return queue.filter((item, index) => index < 3 || item.urgent).map(item => {
+    // Keep the first decisions short, but never drop a request waiting on this reviewer.
+    const next = queue.find(item => item.reason === "start" || item.reason === "resume");
+    return queue.filter((item, index) => index < 3 || item.urgent || item === next || (onReview && item.reason === "review")).map(item => {
       const risk = item.kind === "risk" ? risks.get(item.id) : null;
       if (risk) return { ...item, open: () => onOpenActionItem(risk) };
       const taskId = item.taskId;
-      if (taskId && taskIds.has(taskId)) return { ...item, open: () => onOpenTask(taskId) };
+      if (taskId && taskIds.has(taskId)) {
+        const request = item.kind === "qa" ? qaRequests.find(r => r.id === item.id) : undefined;
+        const allowReview = item.reason === "review" && onReview &&
+          (!request || (request.targetRefs.length === 1 && (!request.mentorId || request.mentorId === member?.id)));
+        return { ...item, open: () => onOpenTask(taskId), review: allowReview ? () => onReview(taskId) : undefined };
+      }
       const request = qaRequests.find(row => row.id === item.id);
       const reviewer = request?.mentorId && bootstrap.members.find(person => person.id === request.mentorId);
       const status = request?.status === "in-review" ? "In review" : "Requested";
       const detail = `${status} · ${reviewer ? reviewer.name : "Reviewer needed"}`;
       return { ...item, detail };
     });
-  }, [activePersonFilter, bootstrap, model.tasks, onOpenActionItem, onOpenTask, projectId, search, member, demo, workItems]);
+  }, [activePersonFilter, bootstrap, model.tasks, onOpenActionItem, onOpenTask, projectId, search, member, demo, workItems, onReview]);
+  const hasWork = priorities.some(row => row.reason === "start" || row.reason === "resume");
+  const suggested = useMemo(() => {
+    if (searching || hasWork || !member || !isStudentRole(member.role) || activePersonFilter.length) return [];
+    const available = new Set(workItems.filter(item => item.source === "task" && !item.signals.includes("blocked"))
+      .map(item => item.recordId));
+    for (const request of bootstrap.qaRequests) {
+      if (request.status === "requested" || request.status === "in-review") {
+        for (const ref of request.targetRefs) if (ref.kind === "task") available.delete(ref.id);
+      }
+    }
+    return unassignedTasks.filter(task => {
+      const project = projects.get(task.projectId);
+      return !task.isBlocked && !task.isWaitingOnDependency && project && isMemberActiveInSeason(member, project.seasonId) && available.has(task.id) &&
+        (task.status === "not-started" || task.status === "in-progress");
+    }).slice(0, 3);
+  }, [activePersonFilter, bootstrap.qaRequests, hasWork, member, projects, searching, unassignedTasks, workItems]);
+  const missingMember = !mode && !member ? signedInMemberId
+    ? "Your roster record is outside this selection. Check the season or project."
+    : "Ask a mentor to link your sign-in to the roster to see your assignments." : null;
   const [dashboardOpen, setDashboardOpen] = useRememberedViewState("home.dashboard", false);
   const charts = () => {
     const workGroups = buildHomePressureGroups(workItems, workGroup, bootstrap, { activePersonFilter });
@@ -147,7 +178,9 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
       compactPlaceholder="Search" value={search} onChange={value => { close(); setSearch(value); }} />
 
     <div className="home-check-in">
+      {missingMember && <p className="home-chart-caption">{missingMember}</p>}
       <HomeYourTasks priorities={priorities} tasks={yourTasks} unassignedTasks={unassignedTasks}
+        suggestions={suggested} projects={projects} timerKey={member ? timerKey : null} showEmpty={!missingMember}
         searching={searching} onOpenTask={onOpenTask} onLogWork={onLogWork} />
       {member && projectId && <ProjectMeeting key={projectId} projectId={projectId} label={scopeLabel} />}
       <details className="home-full-dashboard" open={dashboardOpen}

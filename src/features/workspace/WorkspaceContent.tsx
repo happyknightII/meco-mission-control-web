@@ -100,6 +100,7 @@ export interface WorkspaceContentProps {
   canRecordAttendance: boolean;
   openTaskForMember: (memberId: string, task?: TaskRecord) => void;
   openCreateTaskModalFromTimeline: () => void;
+  workTimerKey: string | null;
   openCreateWorkLogModal: (taskId?: string) => void;
   openCreateQaReportModal: (taskId?: string) => void;
   openCreateMilestoneReportModal: (milestoneId?: string, onReturn?: () => void) => void;

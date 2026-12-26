@@ -24,9 +24,18 @@ export function readTimer(key: string): WorkTimer | null {
   return timer;
 }
 
+// sessionStorage does not notify other views in the same tab.
+const changes = new EventTarget();
+export function watchTimer(key: string, refresh: () => void) {
+  changes.addEventListener(key, refresh);
+  return () => changes.removeEventListener(key, refresh);
+}
+
 export function startTimer(key: string, taskId: string) {
+  if (readTimer(key)) throw Error("A task timer already exists.");
   const timer = { taskId, submissionId: createClientOperationId(), started: Date.now() };
   sessionStorage.setItem(key, JSON.stringify(timer));
+  changes.dispatchEvent(new Event(key));
   return timer;
 }
 
@@ -34,6 +43,7 @@ export function stopTimer(key: string, timer: WorkTimer) {
   const minutes = timer.minutes ?? Math.max(0, Math.floor((Date.now() - timer.started) / 60_000));
   const stopped = { ...timer, minutes };
   sessionStorage.setItem(key, JSON.stringify(stopped));
+  changes.dispatchEvent(new Event(key));
   return stopped;
 }
 
@@ -44,5 +54,7 @@ export function timerDraft(timer: WorkTimer & { minutes: number }) {
 }
 
 export function clearTimer(key: string, submissionId: string) {
-  if (readTimer(key)?.submissionId === submissionId) sessionStorage.removeItem(key);
+  if (readTimer(key)?.submissionId !== submissionId) return;
+  sessionStorage.removeItem(key);
+  changes.dispatchEvent(new Event(key));
 }

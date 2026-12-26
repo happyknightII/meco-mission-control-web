@@ -99,7 +99,6 @@ export function WorkLogEditorModal({
           <ReportTaskField
             bootstrap={bootstrap}
             selectedTask={selectedTask}
-            showSummary={false}
             taskId={workLogDraft.taskId}
             photoUrl={workLogDraft.photoUrl}
             onSelect={(task, photoUrl) => setWorkLogDraft((current) => ({

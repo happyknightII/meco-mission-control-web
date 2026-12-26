@@ -138,6 +138,8 @@ button.home-dependency-node:hover { background: var(--bg-row-alt); border-color:
 .home-check-in h2[data-urgent="true"] { color: var(--status-danger-text); }
 .home-check-in .home-priority-row { display: flex; align-items: center; flex-direction: row; gap: 0.75rem; }
 .home-priority-row > :first-child { flex: 1; min-width: 0; }
+.home-work-actions { display: flex; align-items: center; flex: none; }
+.home-work-actions .home-start-timer { display: grid; place-items: center; width: 2.75rem; color: var(--text-link); }
 .home-priority-row .home-log-work {
   flex: none;
   color: var(--text-link);

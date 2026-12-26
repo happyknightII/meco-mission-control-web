@@ -1,8 +1,11 @@
+import * as timers from "@/lib/workTimer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
 import type { AppWorkspaceModel } from "@/app/hooks/useAppWorkspaceModel";
 import { createWorkLogRecord, createQaReportRecord, createQaRequestRecord } from "@/lib/auth/records/reporting";
 import { useAppWorkspaceReportEditor } from "../useAppWorkspaceReportEditor";
+
+jest.mock("@/lib/workTimer", () => ({ ...jest.requireActual("@/lib/workTimer"), readTimer: jest.fn(), stopTimer: jest.fn(), clearTimer: jest.fn() }));
 
 jest.mock("react", () => ({ ...jest.requireActual("react"), useCallback: jest.fn((callback) => callback), useEffect: jest.fn(), useRef: jest.fn(), useState: jest.fn() }));
 
@@ -112,7 +115,11 @@ it("scopes the log, retries a single follow-up and closes on acknowledgement des
   expect(state.workLogDraft.taskId).toBe("");
 
   state.scopedBootstrap = state.bootstrap;
+  const running = { taskId: task.id, submissionId: "timer-operation", started: Date.now() - 600000 };
+  jest.mocked(timers.readTimer).mockReturnValueOnce(running);
+  jest.mocked(timers.stopTimer).mockReturnValueOnce({ ...running, minutes: 10 });
   render().openCreateWorkLogModal(task.id);
+  expect(state.workLogDraft).toMatchObject({ submissionId: running.submissionId, hours: 10 / 60 });
   state.workLogDraft.followUp = { kind: "task", title: "  Inspect bracket " };
   await render().handleWorkLogSubmit(form);
   expect(createWorkLogRecord).not.toHaveBeenCalled();
@@ -125,13 +132,14 @@ it("scopes the log, retries a single follow-up and closes on acknowledgement des
   expect(state.workLogModalMode).toBe("create");
   const [first] = jest.mocked(createWorkLogRecord).mock.calls[0];
   expect(first).toMatchObject({
-    taskId: task.id, submissionId: expect.any(String), notes: "Next: Inspect bracket",
+    taskId: task.id, submissionId: running.submissionId, notes: "Next: Inspect bracket",
     followUp: { kind: "task", title: "Inspect bracket" },
   });
   jest.mocked(createWorkLogRecord).mockResolvedValueOnce({} as never);
   state.loadWorkspace.mockRejectedValueOnce(new Error("Unavailable"));
   await render().handleWorkLogSubmit(form);
   expect(createWorkLogRecord).toHaveBeenNthCalledWith(2, first, state.handleUnauthorized);
+  expect(timers.clearTimer).toHaveBeenCalledWith(render().workTimerKey, running.submissionId);
   expect(state.workLogModalMode).toBeNull();
   expect(render().isSavingWorkLog).toBe(false);
   expect(state.activeTimelineTaskDetailId).toBe("");
@@ -149,7 +157,7 @@ it("requires an explicit scoped QA task and prevents unauthorized review", async
   expect(state.qaReportDraft).toMatchObject({ projectId: "", targetRefs: [] });
   await render().handleQaReportSubmit(form);
   render().openCreateQaReportModal(task.id);
-  expect(state.qaReportDraft).toMatchObject({ projectId: task.projectId, targetRefs: [{ kind: "task", id: task.id }] });
+  expect(state.qaReportDraft).toMatchObject({ participantIds: [state.signedInMember!.id], projectId: task.projectId, targetRefs: [{ kind: "task", id: task.id }] });
   state.scopedBootstrap = { ...state.bootstrap, tasks: [state.bootstrap.tasks[0]] };
   await render().handleQaReportSubmit(form);
   expect(createQaReportRecord).not.toHaveBeenCalled();

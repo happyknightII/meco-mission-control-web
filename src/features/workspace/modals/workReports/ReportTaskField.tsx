@@ -18,12 +18,11 @@ function reportTaskOptions(bootstrap: BootstrapPayload) {
   return scopedOptions(tasks, task => projects.get(task.projectId) ?? task.projectId);
 }
 
-export function ReportTaskField({ bootstrap, taskId, selectedTask, photoUrl, showSummary = true, onSelect }: {
+export function ReportTaskField({ bootstrap, taskId, selectedTask, photoUrl, onSelect }: {
   bootstrap: BootstrapPayload;
   taskId?: string;
   selectedTask?: TaskRecord;
   photoUrl?: string;
-  showSummary?: boolean;
   onSelect: (task: TaskRecord, photoUrl: string) => void;
 }) {
   const options = useMemo(() => reportTaskOptions(bootstrap), [bootstrap]);
@@ -49,7 +48,7 @@ export function ReportTaskField({ bootstrap, taskId, selectedTask, photoUrl, sho
       />
       {!options.length ? <small>No tasks are available in this filtered workspace.</small>
         : taskId && !selectedTask ? <small role="alert">This task is no longer available. Choose another task.</small>
-        : showSummary && selectedTask && <small>{selectedTask.summary}</small>}
+        : null}
     </label>
   );
 }

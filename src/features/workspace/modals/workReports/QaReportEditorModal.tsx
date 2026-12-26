@@ -79,6 +79,10 @@ export function QaReportEditorModal({
               ...current, targetRefs: [{ kind: "task", id: task.id }], projectId: task.projectId, photoUrl,
             }))}
           />
+          {selectedTask?.summary && <details className="modal-wide" key={selectedTask.id}>
+            <summary>Task details</summary>
+            <p>{selectedTask.summary}</p>
+          </details>}
           <label className="field">
             <span>Result</span>
             <select
@@ -115,7 +119,7 @@ export function QaReportEditorModal({
           </label>
           <ReportParticipants members={bootstrap.members} task={selectedTask} value={qaReportDraft.participantIds}
             onChange={participantIds => setQaReportDraft(current => ({ ...current, participantIds }))} />
-          <small className="modal-wide">{canReviewQa ? "Choose whether to save, submit, or approve this report." : "Submit this report for review by a mentor or admin."}</small>
+          {!canReviewQa && <small className="modal-wide">Submit this report for review by a mentor or admin.</small>}
           <label className="field modal-wide">
             <span>Notes</span>
             <textarea

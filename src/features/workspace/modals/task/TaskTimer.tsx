@@ -1,6 +1,6 @@
 import { Timer, TimerOff } from "lucide-react";
 import { useEffect, useState } from "react";
-import { clearTimer, readTimer, startTimer, stopTimer, timerDraft } from "@/lib/workTimer";
+import { clearTimer, readTimer, startTimer, stopTimer, timerDraft, watchTimer } from "@/lib/workTimer";
 import type { TaskRecord } from "@/types/recordsExecution";
 
 interface Props {
@@ -15,6 +15,9 @@ export function TaskTimer({ storageKey, task, tasks, collapsed, onReview }: Prop
   const [timer, setTimer] = useState(() => {
     try { return readTimer(storageKey); } catch { return undefined; }
   });
+  useEffect(() => watchTimer(storageKey, () => {
+    try { setTimer(readTimer(storageKey)); } catch { setTimer(undefined); }
+  }), [storageKey]);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!timer || timer.minutes !== undefined) return;
@@ -31,14 +34,12 @@ export function TaskTimer({ storageKey, task, tasks, collapsed, onReview }: Prop
         return;
       }
       if (!timer) {
-        if (task) setTimer(startTimer(storageKey, task.id));
+        if (task) startTimer(storageKey, task.id);
       } else if (discard) {
         if (!window.confirm("Discard the timer without logging this work?")) return;
         clearTimer(storageKey, timer.submissionId);
-        setTimer(null);
       } else {
         const stopped = stopTimer(storageKey, timer);
-        setTimer(stopped);
         onReview(stopped.taskId, timerDraft(stopped));
       }
     } catch { setTimer(undefined); }

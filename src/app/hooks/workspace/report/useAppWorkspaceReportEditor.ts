@@ -1,5 +1,5 @@
 import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
-import { clearTimer, timerKey, type TimedLogDraft } from "@/lib/workTimer";
+import { clearTimer, readTimer, stopTimer, timerDraft, timerKey, type TimedLogDraft } from "@/lib/workTimer";
 import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -102,6 +102,14 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
     const draft = buildEmptyWorkLogPayload(model.scopedBootstrap, model.signedInMember?.id ?? (model.activePersonFilter.length === 1 ? model.activePersonFilter[0] : null));
     const task = model.scopedBootstrap.tasks.find((candidate) => candidate.id === taskId);
     leaveTaskDetails(model.taskEditor.activeTimelineTaskDetailId ?? undefined);
+    if (workTimerKey && task && !timed) {
+      try {
+        const timer = readTimer(workTimerKey);
+        if (timer?.taskId === task.id) timed = timerDraft(stopTimer(workTimerKey, timer));
+      } catch {
+        model.setDataMessage("Timer unavailable. Check the duration before saving manually.");
+      }
+    }
     manualLogId.current = !localMode && workTimerKey && !(task && timed) ? createClientOperationId() : undefined;
     model.setWorkLogDraft({ ...draft, ...(task && timed), taskId: task?.id ?? "" });
     model.setWorkLogModalMode("create");
@@ -112,9 +120,9 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
   const openCreateQaReportModal = useCallback((taskId?: string) => {
     const canSubmitQa = Boolean(model.sessionUser && !model.isPublicDemoSession && model.signedInMember && ["lead", "mentor", "admin"].includes(model.signedInMember.role));
     if (!canSubmitQa) return;
-    const draft = buildEmptyQaReportPayload(model.scopedBootstrap, model.activePersonFilter.length === 1 ? model.activePersonFilter[0] : null);
+    const draft = buildEmptyQaReportPayload(model.scopedBootstrap, model.signedInMember?.id);
     const task = model.scopedBootstrap.tasks.find((candidate) => candidate.id === taskId);
-    leaveTaskDetails(task?.id);
+    leaveTaskDetails(model.taskEditor.activeTimelineTaskDetailId ?? undefined);
     model.setQaReportDraft(task ? { ...draft, targetRefs: [{ kind: "task", id: task.id }], projectId: task.projectId } : draft);
     model.setQaReportModalMode("create");
   }, [leaveTaskDetails, model]);
