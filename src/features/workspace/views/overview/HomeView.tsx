@@ -6,6 +6,7 @@ import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/shared/model/workspa
 import { buildAttentionQueue, type AttentionQueueRow } from "../attention/attentionQueue";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import type { BootstrapPayload } from "@/types/bootstrap";
+import { buildMeetingQueue } from "../../../../../contracts/platform/meetingQueue";
 import { HomeYourTasks } from "./HomeYourTasks";
 import { buildHomeUnassignedTasks, buildHomeYourTasks } from "./homeYourTasksModel";
 import { HomeWorkChart } from "./HomeWorkChart";
@@ -50,6 +51,41 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
       .filter(item => item.source === "task" ? scopedTaskIds.has(item.recordId)
         : `${item.title} ${item.detail}`.toLocaleLowerCase().includes(query));
   }, [activePersonFilter, bootstrap, projectId, search, today, model.tasks]);
+  const priorities = useMemo(() => {
+    const member = bootstrap.members.find(person => person.id === signedInMemberId);
+    if (!member) return [];
+    const risks = new Map(workItems.filter(item => item.source === "risk").map(item => [item.recordId, item]));
+    const blocked = new Set(workItems.filter(item => item.source === "task" && item.signals.includes("blocked")).map(item => item.recordId));
+    const tasks = model.tasks.map(task => blocked.has(task.id) ? { ...task, isBlocked: true } : task);
+    const taskIds = new Set(tasks.map(task => task.id));
+    const query = search.trim().toLocaleLowerCase();
+    const qaRequests = bootstrap.qaRequests.filter(request => {
+      if (projectId && request.projectId !== projectId) return false;
+      if (request.targetRefs.some(ref => ref.kind === "task" && taskIds.has(ref.id))) return true;
+      const people = [request.mentorId, request.requestedById];
+      return (!activePersonFilter.length || activePersonFilter.some(id => people.includes(id)))
+        && request.subject.toLocaleLowerCase().includes(query);
+    });
+    const queue = buildMeetingQueue({
+      tasks,
+      risks: bootstrap.risks.filter(risk => risks.has(risk.id)),
+      qaRequests,
+      workLogs: bootstrap.workLogs.filter(log => taskIds.has(log.taskId)),
+      memberId: member.id,
+      mentor: member.role === "mentor" || member.role === "admin",
+    });
+    return queue.filter((item, index) => index < 3 || item.urgent).map(item => {
+      const risk = item.kind === "risk" ? risks.get(item.id) : null;
+      if (risk) return { ...item, open: () => onOpenActionItem(risk) };
+      const taskId = item.taskId;
+      if (taskId && taskIds.has(taskId)) return { ...item, open: () => onOpenTask(taskId) };
+      const request = qaRequests.find(row => row.id === item.id);
+      const reviewer = request?.mentorId && bootstrap.members.find(person => person.id === request.mentorId);
+      const status = request?.status === "in-review" ? "In review" : "Requested";
+      const detail = `${status} · ${reviewer ? reviewer.name : "Reviewer needed"}`;
+      return { ...item, detail };
+    });
+  }, [activePersonFilter, bootstrap, model.tasks, onOpenActionItem, onOpenTask, projectId, search, signedInMemberId, workItems]);
   const workGroups = buildHomePressureGroups(workItems, workGroup, bootstrap, { activePersonFilter });
   const workload = buildHomeWorkloadModel({ tasks: model.tasks, groups: workGroups });
   const deadlines = buildHomeDeadlineModel({ tasks: model.tasks, milestones: model.milestones, today });
@@ -57,11 +93,11 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
   const selectDependency = (dependency: HomeDependencySelection) => setSelection({ kind: "dependency", key: `${dependency.kind}:${dependency.id}` });
 
   return <section className={`panel dense-panel overview-shell home-view ${WORKSPACE_PANEL_CLASS}`}>
-    <TopbarResponsiveSearch ariaLabel="Search dashboard records" placeholder="Search tasks, risks and milestones…"
+    <TopbarResponsiveSearch ariaLabel="Search dashboard records" placeholder="Search tasks, risks, QA and milestones…"
       compactPlaceholder="Search" value={search} onChange={value => { close(); setSearch(value); }} />
 
     <div className="home-dashboard-layout">
-      <HomeYourTasks tasks={yourTasks} unassignedTasks={unassignedTasks} signedInMemberId={signedInMemberId} onOpenTask={onOpenTask} />
+      <HomeYourTasks priorities={priorities} tasks={yourTasks} unassignedTasks={unassignedTasks} signedInMemberId={signedInMemberId} onOpenTask={onOpenTask} />
       <div className="home-dashboard-charts">
         <div className="home-dashboard-lead-grid">
           <HomeWorkChart groupBy={workGroup} onGroupChange={group => { close(); setWorkGroup(group); }} model={workload}

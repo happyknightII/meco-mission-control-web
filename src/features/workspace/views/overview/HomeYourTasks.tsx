@@ -1,3 +1,4 @@
+import type { MeetingItem } from "../../../../../contracts/platform/meetingQueue";
 import { formatDate } from "@/lib/appUtils/common";
 import { TASK_PRIORITY_OPTIONS } from "@/features/workspace/shared/model/workspaceOptions";
 import type { TaskRecord } from "@/types/recordsExecution";
@@ -26,18 +27,57 @@ function TaskList({ tasks, label, emptyMessage, onOpenTask }: {
     </div>;
 }
 
-export function HomeYourTasks({ tasks, unassignedTasks = [], signedInMemberId, onOpenTask }: {
+const priorityAction = {
+  blocked: "Blocked", critical: "Critical risk", high: "High risk", help: "Help requested",
+  review: "QA review", resume: "Resume", start: "Start",
+} satisfies Record<MeetingItem["reason"], string>;
+
+type Priority = MeetingItem & ({ open: () => void } | { detail: string });
+
+function MeetingPriorities({ items }: { items: Priority[] }) {
+  return <section aria-labelledby="home-priorities-title">
+    <div className="workspace-section-heading">
+      <h2 id="home-priorities-title">Meeting priorities</h2><span>{items.length}</span>
+    </div>
+    <ul className="workspace-record-list">
+      {items.map(item => {
+        const content = <>
+          <strong>{item.title}</strong>
+          <span className="home-your-task-meta" data-urgent={item.urgent}>{priorityAction[item.reason]}</span>
+          {item.note && <span className="home-priority-note">{item.note}</span>}
+        </>;
+        return <li key={`${item.kind}:${item.id}`}>
+          {"open" in item
+            ? <button type="button" className="home-record-button home-your-task-button" onClick={item.open}>{content}</button>
+            : <details><summary className="home-record-button home-your-task-button">{content}</summary>
+              <p className="home-chart-caption">{item.detail}</p></details>}
+        </li>;
+      })}
+    </ul>
+  </section>;
+}
+
+export function HomeYourTasks({ priorities, tasks, unassignedTasks = [], signedInMemberId, onOpenTask }: {
   tasks: readonly TaskRecord[];
+  priorities: Priority[];
   unassignedTasks?: readonly TaskRecord[];
   signedInMemberId: string | null;
   onOpenTask: (id: string) => void;
 }) {
+  const taskList = <TaskList tasks={tasks} label="Your unfinished tasks" emptyMessage="You have no unfinished tasks in this scope." onOpenTask={onOpenTask} />;
   return <aside className="home-your-tasks" aria-labelledby="home-your-tasks-title">
-    <div className="workspace-section-heading">
-      <h2 id="home-your-tasks-title">Your tasks</h2><span>{tasks.length}</span>
-    </div>
-    {!signedInMemberId ? <p className="home-chart-caption">Sign in with a linked member account to see your tasks.</p>
-      : <TaskList tasks={tasks} label="Your unfinished tasks" emptyMessage="You have no unfinished tasks in this scope." onOpenTask={onOpenTask} />}
+    {priorities.length ? <>
+      <MeetingPriorities items={priorities} />
+      <details className="home-all-tasks">
+        <summary id="home-your-tasks-title">Your tasks ({tasks.length})</summary>
+        {taskList}
+      </details>
+    </> : <>
+      <div className="workspace-section-heading">
+        <h2 id="home-your-tasks-title">Your tasks</h2><span>{tasks.length}</span>
+      </div>
+      {signedInMemberId ? taskList : <p className="home-chart-caption">Sign in with a linked member account to see your tasks.</p>}
+    </>}
     <section className="home-unassigned-tasks" aria-labelledby="home-unassigned-tasks-title">
       <div className="workspace-section-heading">
         <h2 id="home-unassigned-tasks-title">Unassigned tasks</h2><span>{unassignedTasks.length}</span>
