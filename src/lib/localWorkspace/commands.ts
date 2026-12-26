@@ -266,6 +266,7 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     }
   }
   if (resource === "work-logs") {
+    if (body.followUp !== undefined) throw localCommandError("Follow-ups require a linked account.", 403);
     if (method !== "POST" && rows[index].taskId !== item.taskId && rows[index].photoUrl && body.photoUrl !== "") {
       throw localCommandError("Unlink the work photo before moving this log to another task.", 409);
     }

@@ -93,7 +93,7 @@ it("hands an eligible assigned student to the assigned mentor through one QA req
 
 beforeEach(() => jest.clearAllMocks());
 
-it("requires an explicit scoped work log task and closes an acknowledged save even if refresh fails", async () => {
+it("scopes the log, retries a single follow-up and closes on acknowledgement despite refresh failure", async () => {
   const { state, render, task } = setup();
   const form = { preventDefault: jest.fn() } as never;
   state.activePersonFilter = [state.bootstrap.members[1].id];
@@ -112,11 +112,25 @@ it("requires an explicit scoped work log task and closes an acknowledged save ev
 
   state.scopedBootstrap = state.bootstrap;
   render().openCreateWorkLogModal(task.id);
-  jest.mocked(createWorkLogRecord).mockResolvedValueOnce({} as never);
-  state.loadWorkspace.mockResolvedValueOnce(false);
+  state.workLogDraft.followUp = { kind: "task", title: "  Inspect bracket " };
   await render().handleWorkLogSubmit(form);
-  expect(createWorkLogRecord).toHaveBeenCalledWith(expect.objectContaining({ taskId: task.id }), state.handleUnauthorized);
+  expect(createWorkLogRecord).not.toHaveBeenCalled();
+
+  state.workLogDraft.notes = "  Next: Inspect bracket  ";
+  jest.mocked(createWorkLogRecord).mockRejectedValueOnce(new Error("Lost response"));
+  const save = render().handleWorkLogSubmit;
+  await Promise.all([save(form), save(form)]);
   expect(createWorkLogRecord).toHaveBeenCalledTimes(1);
+  expect(state.workLogModalMode).toBe("create");
+  const [first] = jest.mocked(createWorkLogRecord).mock.calls[0];
+  expect(first).toMatchObject({
+    taskId: task.id, submissionId: expect.any(String), notes: "Next: Inspect bracket",
+    followUp: { kind: "task", title: "Inspect bracket" },
+  });
+  jest.mocked(createWorkLogRecord).mockResolvedValueOnce({} as never);
+  state.loadWorkspace.mockRejectedValueOnce(new Error("Unavailable"));
+  await render().handleWorkLogSubmit(form);
+  expect(createWorkLogRecord).toHaveBeenNthCalledWith(2, first, state.handleUnauthorized);
   expect(state.workLogModalMode).toBeNull();
   expect(render().isSavingWorkLog).toBe(false);
 });

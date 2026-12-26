@@ -69,7 +69,13 @@ export interface TestResultPayload extends ReportPayloadBase {
 
 export type ReportPayload = QaReportPayload | TestResultPayload;
 
+export type WorkLogFollowUp =
+  | { kind: "qa"; mentorId: string }
+  | { kind: "help" }
+  | { kind: "task"; title: string };
+
 export interface WorkLogPayload {
+  followUp?: WorkLogFollowUp;
   submissionId?: string;
   taskId: string;
   date: string;

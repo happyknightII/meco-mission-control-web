@@ -1,3 +1,4 @@
+import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 import { MilestoneReportEditorModal } from "../modals/workReports/EventReportEditorModal";
 import { QaReportEditorModal } from "../modals/workReports/QaReportEditorModal";
 import { WorkLogEditorModal } from "../modals/workReports/WorkLogEditorModal";
@@ -14,6 +15,8 @@ export function WorkspaceReportModalsSection(props: WorkspaceModalHostViewProps)
         <WorkLogEditorModal
           bootstrap={props.bootstrap}
           closeWorkLogModal={props.closeWorkLogModal}
+          signedInMemberId={getLocalWorkspaceMode() ? null : props.signedInMemberId}
+          requestedQaTaskIds={props.requestedQaTaskIds}
           handleWorkLogSubmit={props.handleWorkLogSubmit}
           isSavingWorkLog={props.isSavingWorkLog}
           requestPhotoUpload={props.requestPhotoUpload}

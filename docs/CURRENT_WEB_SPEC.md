@@ -336,6 +336,8 @@ A traveler reinspection identifies the original hold and records the outcome for
 
 ## Running a small meeting
 
+The work-log editor starts on **Log only**. A note can suggest a follow-up without selecting it. Active assigned students and team leads, mentors and admins can choose a nonblocking help request or request QA from an active mentor for eligible work. Leads, mentors and admins can also create one unassigned task in the same project. Review the suggested title or mentor before saving. Switching tasks clears the choice. The platform saves the recorded log and its follow-up together using one submission ID, retained on retries. Local demo and tutorial work logs do not create follow-ups.
+
 Work logs and QA reports list assigned people first. Choose actual participants individually. A help request can reuse the latest recorded note for review before sending.
 
 In event debriefs, logs in the event window come first. Use a short work note as a starting observation. Open pit defects link to the specific inspection. Sponsor agreements list outstanding commitments by due date and let their leads go directly to the evidence form. Grant applications show outstanding reports across awards, with the selected obligation ready for its lead to record a submission. For outreach, choose Period summary and award snapshot to copy saved figures and sources for a date range without freezing a snapshot.

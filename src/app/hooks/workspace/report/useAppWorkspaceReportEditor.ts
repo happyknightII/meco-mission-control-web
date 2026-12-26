@@ -1,3 +1,4 @@
+import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
 import { clearTimer, timerKey, type TimedLogDraft } from "@/lib/workTimer";
 import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -28,6 +29,7 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
   const { resetEditor } = lifecycle;
   const { selectedProjectId, selectedSeasonId, setWorkLogModalMode, setQaReportModalMode, setMilestoneReportModalMode } = model;
   const returnToDetails = useRef<(() => void) | null>(null);
+  const manualLogId = useRef<string | undefined>(undefined);
   const qaRequestLocks = useRef(new Set<string>());
   const qaRequestContext = useRef(0);
   const qaRequestMount = useRef(0);
@@ -100,9 +102,10 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
     const draft = buildEmptyWorkLogPayload(model.scopedBootstrap, model.signedInMember?.id ?? (model.activePersonFilter.length === 1 ? model.activePersonFilter[0] : null));
     const task = model.scopedBootstrap.tasks.find((candidate) => candidate.id === taskId);
     leaveTaskDetails(timed ? model.taskEditor.activeTimelineTaskDetailId ?? undefined : task?.id);
+    manualLogId.current = !localMode && workTimerKey && !(task && timed) ? createClientOperationId() : undefined;
     model.setWorkLogDraft({ ...draft, ...(task && timed), taskId: task?.id ?? "" });
     model.setWorkLogModalMode("create");
-  }, [leaveTaskDetails, model]);
+  }, [leaveTaskDetails, localMode, model, workTimerKey]);
 
   const closeWorkLogModal = useCallback(() => { resetEditor(); model.setWorkLogModalMode(null); }, [model, resetEditor]);
 
@@ -211,25 +214,43 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
         return;
       }
 
+      const { followUp, submissionId: timerId } = model.workLogDraft;
+      const submissionId = timerId ?? manualLogId.current;
+      const notes = model.workLogDraft.notes.trim();
+      if (followUp && (localMode || !workTimerKey || !submissionId)) {
+        model.setDataMessage("Sign in with a linked account to add a follow-up.");
+        return;
+      }
+      if (followUp && (notes.length < 2 || (followUp.kind === "task" && followUp.title.trim().length < 3))) {
+        model.setDataMessage("Review the work note and follow-up before saving.");
+        return;
+      }
+
       const payload: WorkLogPayload = {
         ...model.workLogDraft,
-        notes: model.workLogDraft.notes.trim(),
+        submissionId,
+        notes,
+        followUp: followUp?.kind === "task" ? { ...followUp, title: followUp.title.trim() } : followUp,
         participantIds,
       };
 
       await createWorkLogRecord(payload, model.handleUnauthorized);
-      if (workTimerKey && payload.submissionId) {
-        try { clearTimer(workTimerKey, payload.submissionId); }
+      if (workTimerKey && timerId) {
+        try { clearTimer(workTimerKey, timerId); }
         catch { if (operation.isCurrent()) model.setDataMessage("Work saved. Discard the old timer before starting another."); }
       }
-      await operation.refresh();
+      try {
+        await operation.refresh();
+      } catch {
+        if (operation.isCurrent()) model.setDataMessage("Work saved. Reload to see the updated records.");
+      }
       if (operation.isCurrent()) closeWorkLogModal();
     } catch (error) {
       if (operation.isCurrent()) model.setDataMessage(toErrorMessage(error));
     } finally {
       operation.finish();
     }
-  }, [model, lifecycle, closeWorkLogModal, workTimerKey]);
+  }, [model, lifecycle, closeWorkLogModal, localMode, workTimerKey]);
 
   const handleQaReportSubmit = useCallback(async (milestone: React.FormEvent<HTMLFormElement>, requestedStatus: QaReportPayload["status"] = "submitted") => {
     milestone.preventDefault();
