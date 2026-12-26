@@ -29,6 +29,7 @@ export function WorkspaceHomeSection(props: WorkspaceContentPanelsViewProps) {
         onOpenActionItem={openActionItem}
         onOpenAllActions={() => props.onOpenDrilldownTarget({ tab: "risks" })}
         onOpenTask={openTask}
+        onLogWork={props.openCreateWorkLogModal}
         onOpenSchedule={(milestoneId) => props.onOpenDrilldownTarget({ tab: "tasks", taskView: "timeline", milestoneId })}
         projectId={props.selectedProject?.id ?? null}
         scopeLabel={props.selectedProject?.name ?? "All projects"}

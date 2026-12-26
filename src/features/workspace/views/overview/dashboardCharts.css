@@ -140,3 +140,26 @@ button.home-dependency-node:hover { background: var(--bg-row-alt); border-color:
 @media (max-width: 540px) {
   .home-unassigned-tasks { margin-top: 0.75rem; padding-top: 0.75rem; }
 }
+
+.home-check-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.home-check-in .home-your-tasks { grid-area: auto; border: 0; padding: 0; }
+.home-check-in-review, .home-project-meeting, .home-timing { min-width: 0; overflow-wrap: anywhere; }
+.home-check-in-review { display: grid; gap: 1rem; align-content: start; }
+.home-project-meeting .workspace-section-heading { gap: 0.5rem; flex-wrap: wrap; }
+.home-check-in .home-priority-row { display: flex; align-items: center; gap: 0.75rem; }
+.home-priority-row > details { flex: 1; min-width: 0; }
+.home-priority-row .secondary-action { flex: none; }
+.home-check-in .meeting-results { grid-template-columns: minmax(0, 1fr); }
+.home-timing, .home-full-dashboard { border-top: 1px solid var(--border-base); font-size: 0.85rem; }
+.home-timing summary, .home-full-dashboard > summary { cursor: pointer; padding: 0.85rem 0; font-weight: 650; }
+.home-timing p { margin: 0 0 0.75rem; }
+.home-timing .checkbox-row { gap: 0.5rem; margin-bottom: 0.75rem; }
+.home-timing li { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .home-check-in { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+}

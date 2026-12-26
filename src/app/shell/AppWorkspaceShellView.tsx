@@ -1,3 +1,4 @@
+import { TimingProvider } from "@/features/workspace/shared/meeting/WorkflowTiming";
 import { pendingTaskRequests } from "@/features/workspace/shared/task/taskRequests";
 import { TaskTimer } from "@/features/workspace/modals/task/TaskTimer";
 import { WorkspaceSessionExpiry } from "@/features/workspace/shared/WorkspaceSessionExpiry";
@@ -122,6 +123,7 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
               isNonRobotProject={c.isNonRobotProject}
             />
           }>
+          <TimingProvider key={JSON.stringify([localActorMemberId, c.signedInMember?.role])}>
           <WorkspaceContent
           {...c}
           availableRobotProjects={c.projectsInSelectedSeason.filter((project) => project.projectType === "robot")}
@@ -160,6 +162,7 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
           onStartInteractiveTutorial={() => void c.startInteractiveTutorial("planning")}
           onStartInteractiveTutorialChapter={(chapterId) => void c.startInteractiveTutorial(chapterId)}
           />
+          </TimingProvider>
           </Suspense>
         </div>
         {c.isLoadingData ? (

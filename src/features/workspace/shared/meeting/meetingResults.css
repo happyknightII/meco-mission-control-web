@@ -1,0 +1,12 @@
+.meeting-results {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.meeting-results > section { min-width: 0; }
+.meeting-results h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+.meeting-results time { color: var(--text-copy); }
+.meeting-results li { overflow-wrap: anywhere; }

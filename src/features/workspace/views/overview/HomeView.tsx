@@ -7,6 +7,8 @@ import { buildAttentionQueue, type AttentionQueueRow } from "../attention/attent
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { buildMeetingQueue } from "../../../../../contracts/platform/meetingQueue";
+import { WorkflowTiming } from "../../shared/meeting/WorkflowTiming";
+import { MeetingResults, useMeetingAutomation } from "../../shared/meeting/meetingAutomation";
 import { HomeYourTasks } from "./HomeYourTasks";
 import { buildHomeUnassignedTasks, buildHomeYourTasks } from "./homeYourTasksModel";
 import { HomeWorkChart } from "./HomeWorkChart";
@@ -27,6 +29,7 @@ interface HomeViewProps {
   onOpenActionItem: (item: AttentionQueueRow) => void;
   onOpenAllActions: () => void;
   onOpenTask: (taskId: string) => void;
+  onLogWork: (taskId: string) => void;
   onOpenSchedule: (milestoneId: string) => void;
   projectId?: string | null;
   scopeLabel?: string;
@@ -34,7 +37,27 @@ interface HomeViewProps {
   today?: Date;
 }
 
-export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem, onOpenAllActions, onOpenTask,
+function ProjectMeeting({ projectId, label }: { projectId: string; label: string }) {
+  const { status, error, busy, request } = useMeetingAutomation(projectId);
+  return <section className="home-project-meeting" aria-label="Meeting brief and recap">
+    <div className="workspace-section-heading">
+      <h2>{label} meeting</h2>
+      <button className="secondary-action" type="button" disabled={busy} onClick={() => void request()}>
+        {busy ? "Loading…" : "Refresh"}
+      </button>
+    </div>
+    {(error || status?.error) && <p role="alert">{error || status?.error}</p>}
+    {status && <>
+      {status.cadPending && <p>Onshape changes are waiting for sync.</p>}
+      {!status.brief && !status.recap && <p className="home-chart-caption">
+        {status.enabled ? "No brief or recap yet." : "Meeting preparation is off."}
+      </p>}
+      <MeetingResults brief={status.brief} recap={status.recap} />
+    </>}
+  </section>;
+}
+
+export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem, onOpenAllActions, onOpenTask, onLogWork,
   onOpenSchedule, signedInMemberId = null, projectId = null, scopeLabel = "All projects", today = workspaceNow() }: HomeViewProps) {
   const [search, setSearch] = useRememberedViewState("home.search", "");
   const [workGroup, setWorkGroup] = useRememberedViewState<HomePressureBucket>("home.work.group", "team");
@@ -51,8 +74,8 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
       .filter(item => item.source === "task" ? scopedTaskIds.has(item.recordId)
         : `${item.title} ${item.detail}`.toLocaleLowerCase().includes(query));
   }, [activePersonFilter, bootstrap, projectId, search, today, model.tasks]);
+  const member = bootstrap.members.find(person => person.id === signedInMemberId);
   const priorities = useMemo(() => {
-    const member = bootstrap.members.find(person => person.id === signedInMemberId);
     if (!member) return [];
     const risks = new Map(workItems.filter(item => item.source === "risk").map(item => [item.recordId, item]));
     const blocked = new Set(workItems.filter(item => item.source === "task" && item.signals.includes("blocked")).map(item => item.recordId));
@@ -85,19 +108,16 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
       const detail = `${status} · ${reviewer ? reviewer.name : "Reviewer needed"}`;
       return { ...item, detail };
     });
-  }, [activePersonFilter, bootstrap, model.tasks, onOpenActionItem, onOpenTask, projectId, search, signedInMemberId, workItems]);
-  const workGroups = buildHomePressureGroups(workItems, workGroup, bootstrap, { activePersonFilter });
-  const workload = buildHomeWorkloadModel({ tasks: model.tasks, groups: workGroups });
-  const deadlines = buildHomeDeadlineModel({ tasks: model.tasks, milestones: model.milestones, today });
-  const dependencies = buildHomeDependencyModel(model.tasks, bootstrap);
-  const selectDependency = (dependency: HomeDependencySelection) => setSelection({ kind: "dependency", key: `${dependency.kind}:${dependency.id}` });
+  }, [activePersonFilter, bootstrap, model.tasks, onOpenActionItem, onOpenTask, projectId, search, member, workItems]);
+  const [dashboardOpen, setDashboardOpen] = useRememberedViewState("home.dashboard", false);
+  const charts = () => {
+    const workGroups = buildHomePressureGroups(workItems, workGroup, bootstrap, { activePersonFilter });
+    const workload = buildHomeWorkloadModel({ tasks: model.tasks, groups: workGroups });
+    const deadlines = buildHomeDeadlineModel({ tasks: model.tasks, milestones: model.milestones, today });
+    const dependencies = buildHomeDependencyModel(model.tasks, bootstrap);
+    const selectDependency = (dependency: HomeDependencySelection) => setSelection({ kind: "dependency", key: `${dependency.kind}:${dependency.id}` });
 
-  return <section className={`panel dense-panel overview-shell home-view ${WORKSPACE_PANEL_CLASS}`}>
-    <TopbarResponsiveSearch ariaLabel="Search dashboard records" placeholder="Search tasks, risks, QA and milestones…"
-      compactPlaceholder="Search" value={search} onChange={value => { close(); setSearch(value); }} />
-
-    <div className="home-dashboard-layout">
-      <HomeYourTasks priorities={priorities} tasks={yourTasks} unassignedTasks={unassignedTasks} signedInMemberId={signedInMemberId} onOpenTask={onOpenTask} />
+    return <>
       <div className="home-dashboard-charts">
         <div className="home-dashboard-lead-grid">
           <HomeWorkChart groupBy={workGroup} onGroupChange={group => { close(); setWorkGroup(group); }} model={workload}
@@ -111,10 +131,34 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
         <HomeDependencyTree model={dependencies} bootstrap={bootstrap} onSelect={selectDependency}
           onShowAll={() => setSelection({ kind: "dependency", key: null })} onOpenTask={onOpenTask} onOpenSchedule={onOpenSchedule} />
       </div>
-    </div>
-    {selection ? <HomeDashboardDetails selection={selection} model={model}
-      workload={workload} deadlines={deadlines} dependencies={dependencies} bootstrap={bootstrap} scopeLabel={scopeLabel}
-      onClose={close} onOpenTask={onOpenTask} onOpenSchedule={onOpenSchedule} onOpenActionItem={onOpenActionItem}
-      onOpenAllActions={onOpenAllActions} onSelectDependency={selectDependency} /> : null}
+      {selection ? <HomeDashboardDetails selection={selection} model={model}
+        workload={workload} deadlines={deadlines} dependencies={dependencies} bootstrap={bootstrap} scopeLabel={scopeLabel}
+        onClose={close} onOpenTask={onOpenTask} onOpenSchedule={onOpenSchedule} onOpenActionItem={onOpenActionItem}
+        onOpenAllActions={onOpenAllActions} onSelectDependency={selectDependency} /> : null}
+    </>;
+  };
+  const tasks = <HomeYourTasks priorities={priorities} tasks={yourTasks} unassignedTasks={unassignedTasks}
+    signedInMemberId={member?.id ?? null} onOpenTask={onOpenTask} onLogWork={onLogWork} />;
+
+  return <section className={`panel dense-panel overview-shell home-view ${WORKSPACE_PANEL_CLASS}`}>
+    <TopbarResponsiveSearch ariaLabel="Search dashboard records" placeholder="Search tasks, risks, QA and milestones…"
+      compactPlaceholder="Search" value={search} onChange={value => { close(); setSearch(value); }} />
+
+    {member ? <>
+      <div className="home-check-in">
+        {tasks}
+        <div className="home-check-in-review">
+          {projectId
+            ? <ProjectMeeting key={projectId} projectId={projectId} label={scopeLabel} />
+            : <p className="home-chart-caption">Select a project to see its meeting brief and recap.</p>}
+          <WorkflowTiming key={member.id + member.role} memberId={member.id} role={member.role} />
+        </div>
+      </div>
+      <details className="home-full-dashboard" open={dashboardOpen}
+        onToggle={event => setDashboardOpen(event.currentTarget.open)}>
+        <summary>Team dashboard</summary>
+        {dashboardOpen && charts()}
+      </details>
+    </> : <div className="home-dashboard-layout">{tasks}{charts()}</div>}
   </section>;
 }
