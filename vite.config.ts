@@ -56,6 +56,14 @@ export default defineConfig(({ mode }) => {
   const apiProxy = {
     "/api": {
       target: proxyTarget,
+      // A network demo can allow role switching without delegating the host's CLI.
+      bypass(request: IncomingMessage) {
+        if (env.MC_LOCAL_MEETING_SETTINGS !== "1" || request.method !== "PUT") return;
+        const path = request.url?.split("?")[0] ?? "";
+        if (!path.endsWith("/meeting-automation")) return;
+        const ip = request.socket.remoteAddress;
+        if (ip !== "::1" && ip !== "127.0.0.1" && ip !== "::ffff:127.0.0.1") return false;
+      },
       changeOrigin: true,
     },
   };
