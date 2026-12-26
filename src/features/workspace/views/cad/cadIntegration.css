@@ -42,6 +42,26 @@
   gap: 14px;
 }
 
+.cad-meeting-automation {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.cad-meeting-automation :is(.cad-status-title-row, .checkbox-field) { flex-wrap: wrap; }
+.cad-meeting-automation summary { cursor: pointer; }
+.cad-meeting-automation fieldset {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.cad-meeting-automation fieldset button { justify-self: start; }
+.cad-meeting-automation .cad-field { margin: 0; }
+
 .cad-sync-card :is(p, button) {
   margin-top: 10px;
 }

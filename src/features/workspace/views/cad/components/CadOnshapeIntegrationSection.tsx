@@ -9,6 +9,7 @@ import {
 } from "../api/onshapeCadApi";
 import { CadDataPanels } from "./CadDataPanels";
 import { CadLinkSyncPanel } from "./CadLinkSyncPanel";
+import { CadMeetingAutomation } from "./CadMeetingAutomation";
 import { CadStatusPanels } from "./CadStatusPanels";
 import { CadSyncHistoryPanel } from "./CadSyncHistoryPanel";
 import type {
@@ -50,7 +51,8 @@ export function CadOnshapeIntegrationSection({
   const documentRefId = selectedDocumentRef?.id;
   const estimate = syncEstimate?.documentRefId === documentRefId && syncEstimate?.syncLevel === syncLevel
     ? syncEstimate : null;
-  const latestSnapshot = overview.snapshots.find(snapshot => snapshot.onshapeDocumentRefId === documentRefId);
+  const latestSnapshot = overview.snapshots.find(snapshot => snapshot.onshapeDocumentRefId === documentRefId &&
+    (syncLevel === "shallow" || syncLevel === "link_only" || snapshot.hasBom !== false));
 
   const loadOverview = useCallback(async () => {
     const requestId = overviewRequestIdRef.current + 1;
@@ -131,7 +133,7 @@ export function CadOnshapeIntegrationSection({
       const response = await runOnshapeImport({ documentRefId, syncLevel, maxCalls: estimate.callsEstimated });
       await loadOverview();
       setMessage(
-        `Sync ${response.result.status} · ${response.result.callsUsed} API calls · ${response.result.partInstanceCount} instances · ${response.result.warningCount} warnings.`,
+        `Sync ${response.result.status}${response.result.unchanged ? " · No changes" : ""} · ${response.result.callsUsed} API calls · ${response.result.partInstanceCount} instances · ${response.result.warningCount} warnings.`,
       );
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
@@ -172,7 +174,7 @@ export function CadOnshapeIntegrationSection({
         isSaving={isSaving}
         estimate={estimate}
         estimateError={estimateError ?? overviewError}
-        snapshotAt={latestSnapshot?.createdAt}
+        snapshotAt={latestSnapshot?.checkedAt ?? latestSnapshot?.createdAt}
         onRefresh={loadOverview}
         isLoading={isLoading}
         isSyncing={isSyncing}
@@ -188,6 +190,8 @@ export function CadOnshapeIntegrationSection({
         syncLevel={syncLevel}
         url={url}
       />
+
+      {projectId && <CadMeetingAutomation key={projectId} projectId={projectId} documentRefs={scopedDocumentRefs} />}
 
       <CadStatusPanels
         overview={overview}

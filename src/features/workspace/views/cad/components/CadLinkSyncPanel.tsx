@@ -19,6 +19,16 @@ function syncAction(estimate: OnshapeSyncEstimate) {
   return estimate.requireFresh ? "Fetch fresh release data" : "Fetch from Onshape";
 }
 
+function budgetNotice(estimate: OnshapeSyncEstimate) {
+  if (estimate.warnings.includes("provider_quota_exhausted")) return "Onshape annual quota exhausted. Use the saved snapshot.";
+  if (estimate.warnings.includes("provider_rate_limited")) {
+    return estimate.retryAfterUntil
+      ? `Onshape rate limit reached. Refresh status after ${new Date(estimate.retryAfterUntil).toLocaleString()}.`
+      : "Onshape rate limit reached. Refresh status later.";
+  }
+  return "Local call limit reached. Use the saved snapshot or ask a mentor to review the budget.";
+}
+
 function PreviewRow({ label, value }: { label: string; value?: string | null }) {
   return (
     <div>
@@ -92,7 +102,7 @@ export function CadLinkSyncPanel({
           </select>
         </label>
         {selectedDocumentRefId ? (
-          <p>Last snapshot · {snapshotAt ? new Date(snapshotAt).toLocaleString() : "None yet"}</p>
+          <p>Snapshot checked · {snapshotAt ? new Date(snapshotAt).toLocaleString() : "None yet"}</p>
         ) : null}
         <div role="status">
           {estimateError ? <p className="cad-warning-copy">{estimateError}</p> : null}
@@ -101,7 +111,7 @@ export function CadLinkSyncPanel({
             <p>{syncAction(estimate)} · {estimate.callsEstimated} API {estimate.callsEstimated === 1 ? "call" : "calls"}</p>
           ) : null}
           {estimate && !estimate.budgetAllowsSync ? (
-            <p className="cad-warning-copy">Call limit reached. Use the saved snapshot or ask a mentor to review the budget.</p>
+            <p className="cad-warning-copy">{budgetNotice(estimate)}</p>
           ) : null}
           {estimate?.referenceType === "workspace" && syncLevel === "deep_release" ? (
             <p className="cad-warning-copy">Use a fixed Onshape version for release review.</p>

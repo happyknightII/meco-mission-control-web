@@ -12,6 +12,12 @@ Contributor setup, review expectations and validation are in [CONTRIBUTING.md](C
 
 In the signed-in CAD import view, choose a saved assembly and sync level. The estimate and last snapshot belong to the selected link. **Refresh status** reads platform data without spending Onshape calls. **Run sync** submits the displayed call count as a ceiling. If the cache has expired and more calls are needed, review the updated estimate before retrying. The annual limit applies to this platform's local request counter. Check the app owner's Onshape usage for the total across applications.
 
+## Meeting preparation
+
+In CAD import, select a project and open **Meeting settings**. Editing requires an authorized linked account and the meeting worker enabled on the platform. Leave the calendar URL empty for Mission Control build meetings, or enter an already public Google iCal address. The default filter uses timed events marked `[Robot]`. Enable all timed events only for a dedicated build calendar. Set the team time zone. Select an assembly only if scheduled Onshape API usage is intended. Codex question drafting uses item titles and reasons and requires explicit opt-in.
+
+Saved changes trigger a background check. **Refresh meetings** fetches the last status, brief and recap from the platform. Recaps include recorded project notes across the meeting date, including other sessions. Onshape annual quota exhaustion and temporary rate limits block new requests while cached snapshots remain usable.
+
 ## Local demo and tutorials
 
 Task logged hours are derived from work logs in both demo and tutorial workspaces, including after reload. The demo and tutorial use April 8, 2026 as today so deadlines, attendance and new reports line up with the sample season. Elapsed timers still use real time. On first load, older demo snapshots reset automatically along with pending demo stock retries and the demo timer. Signed-in data is unaffected.

@@ -61,6 +61,8 @@ export interface OnshapeSyncJobRecord {
 }
 
 export interface CadSnapshotRecord {
+  checkedAt?: string;
+  hasBom?: boolean;
   id: string;
   label: string;
   onshapeDocumentRefId: string;
@@ -144,6 +146,8 @@ export interface CadSnapshotDiffRecord {
 }
 
 export interface OnshapeApiBudgetRecord {
+  providerBlockedAt?: string | null;
+  retryAfterUntil?: string | null;
   planType: string;
   annualCallBudget: number | null;
   dailySoftBudget: number | null;
@@ -166,6 +170,7 @@ export interface OnshapeOAuthStatus {
 }
 
 export interface OnshapeSyncEstimate {
+  retryAfterUntil?: string | null;
   documentRefId: string;
   syncLevel: SyncLevel;
   callsEstimated: number;
@@ -207,6 +212,7 @@ export interface OnshapeOverview {
 }
 
 export interface CadGraphImportResult {
+  unchanged?: boolean;
   importRunId: string;
   snapshotId?: string;
   status: "completed" | "partial" | "failed";

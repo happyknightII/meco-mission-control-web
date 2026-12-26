@@ -57,6 +57,8 @@ export function CadStatusPanels({
           <div><dt>Month</dt><dd>{budget?.callsUsedThisMonth ?? "—"}</dd></div>
           <div><dt>Year</dt><dd>{budget?.callsUsedThisYear ?? "—"}</dd></div>
           <div><dt>Annual limit</dt><dd>{budget?.annualCallBudget ?? "Unset"}</dd></div>
+          {budget?.providerBlockedAt && <div><dt>Onshape quota</dt><dd>Exhausted</dd></div>}
+          {budget?.retryAfterUntil && <div><dt>Retry after</dt><dd>{new Date(budget.retryAfterUntil).toLocaleString()}</dd></div>}
         </dl>
       </article>
     </div>
