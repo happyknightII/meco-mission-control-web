@@ -1,3 +1,4 @@
+import "./workLogEditor.css";
 import { ReportParticipants, ReportTaskField } from "./ReportTaskField";
 import { ModalDialog } from "@/components/ModalDialog";
 import { useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
@@ -51,6 +52,10 @@ export function WorkLogEditorModal({
   }
   const selectedTask = bootstrap.tasks.find((task) => task.id === workLogDraft.taskId);
 
+  const participants = workLogDraft.participantIds.map(id =>
+    bootstrap.members.find(member => member.id === id)?.name);
+  const needsParticipant = !participants.some(Boolean);
+  const [detailsOpen, setDetailsOpen] = useState(needsParticipant);
   const project = bootstrap.projects.find(row => row.id === selectedTask?.projectId);
   const active = project && signedInMemberId ? bootstrap.members.filter(member => isMemberActiveInSeason(member, project.seasonId)) : [];
   const actor = active.find(member => member.id === signedInMemberId);
@@ -87,13 +92,14 @@ export function WorkLogEditorModal({
           </button>
         </div>
         <form
-          className="modal-form"
+          className="modal-form work-log-form"
           onSubmit={handleWorkLogSubmit}
           style={{ color: "var(--text-copy)" }}
         >
           <ReportTaskField
             bootstrap={bootstrap}
             selectedTask={selectedTask}
+            showSummary={false}
             taskId={workLogDraft.taskId}
             photoUrl={workLogDraft.photoUrl}
             onSelect={(task, photoUrl) => setWorkLogDraft((current) => ({
@@ -101,51 +107,35 @@ export function WorkLogEditorModal({
               followUp: task.id === current.taskId ? current.followUp : undefined,
             }))}
           />
-          <label className="field">
-            <span>Date</span>
-            <input
-              onChange={(milestone) =>
-                setWorkLogDraft((current) => ({
-                  ...current,
-                  date: milestone.target.value,
-                }))
-              }
-              required
-              type="date"
-              value={workLogDraft.date}
-            />
-          </label>
-          <div className="field">
+          <div className="field modal-wide">
             <label htmlFor="work-log-minutes">Minutes</label>
             {workLogDraft.submissionId && !workLogDraft.hours && <small>Less than one minute recorded. Enter the actual duration (minimum one minute).</small>}
-            <input
-              id="work-log-minutes"
-              min="1"
-              inputMode="numeric"
-              onChange={(event) => setMinutes(event.currentTarget.value)}
-              required
-              type="number"
-              value={minutes}
-            />
-            <div role="group" aria-label="Quick duration" style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
-              {[5, 15, 30, 60].map((value) => (
-                <button key={value} type="button" className="secondary-action"
-                  aria-pressed={minutes === String(value)}
-                  onClick={() => setMinutes(String(value))}>{value}m</button>
-              ))}
+            <div className="work-log-duration">
+              <input
+                id="work-log-minutes"
+                min="1"
+                inputMode="numeric"
+                onChange={(event) => setMinutes(event.currentTarget.value)}
+                required
+                type="number"
+                value={minutes}
+              />
+              <div role="group" aria-label="Quick duration">
+                {[5, 15, 30, 60].map((value) => (
+                  <button key={value} type="button" className="secondary-action"
+                    aria-pressed={minutes === String(value)}
+                    onClick={() => setMinutes(String(value))}>{value}m</button>
+                ))}
+              </div>
             </div>
           </div>
-          <ReportParticipants members={bootstrap.members} task={selectedTask} value={workLogDraft.participantIds}
-            onChange={participantIds => setWorkLogDraft(current => ({ ...current, participantIds }))} />
           <label className="field modal-wide">
             <span>Notes</span>
             <textarea
-              onChange={(milestone) =>
-                setWorkLogDraft((current) => ({
-                  ...current,
-                  notes: milestone.target.value,
-                }))
-              }
+              onChange={event => {
+                const notes = event.currentTarget.value;
+                setWorkLogDraft(current => ({ ...current, notes }));
+              }}
               placeholder="What changed? What should the next person do?"
               rows={3}
               value={workLogDraft.notes}
@@ -183,17 +173,40 @@ export function WorkLogEditorModal({
               {invalidFollowUp && <small role="alert">{notes.trim().length < 2 ? "Add a work note of at least two characters." : "Complete the follow-up or choose Log only."}</small>}
             </div>
           )}
-          {selectedTask && (
-            <PhotoUploadField
-              key={selectedTask.id}
-              currentUrl={workLogDraft.photoUrl ?? ""}
-              label="Work log photo"
-              onChange={(photoUrl) => setWorkLogDraft((current) => ({ ...current, photoUrl }))}
-              onUpload={(file) => requestPhotoUpload(selectedTask.projectId, file)}
-            />
-          )}
+          <details className="modal-wide work-log-details" open={detailsOpen}
+            onToggle={event => setDetailsOpen(event.currentTarget.open)}
+            onInvalidCapture={event => { event.currentTarget.open = true; }}>
+            <summary>
+              Participants · {needsParticipant ? (bootstrap.members.length ? "Choose at least one" : "No members available")
+                : participants.map(name => name ?? "Unavailable member").join(", ")}
+              {" · "}{workLogDraft.date || "Choose date"}
+              {selectedTask && (workLogDraft.photoUrl ? " · Photo attached" : " · Photo")}
+              {selectedTask?.summary && " · Task details"}
+            </summary>
+            <div className="work-log-options">
+              <ReportParticipants members={bootstrap.members} task={selectedTask} value={workLogDraft.participantIds}
+                onChange={participantIds => setWorkLogDraft(current => ({ ...current, participantIds }))} />
+              <label className="field">
+                <span>Date</span>
+                <input required type="date" value={workLogDraft.date} onChange={event => {
+                  const date = event.currentTarget.value;
+                  setWorkLogDraft(current => ({ ...current, date }));
+                }} />
+              </label>
+              {selectedTask && (
+                <PhotoUploadField
+                  key={selectedTask.id}
+                  currentUrl={workLogDraft.photoUrl ?? ""}
+                  label="Work log photo"
+                  onChange={(photoUrl) => setWorkLogDraft((current) => ({ ...current, photoUrl }))}
+                  onUpload={(file) => requestPhotoUpload(selectedTask.projectId, file)}
+                />
+              )}
+              {selectedTask?.summary && <p>{selectedTask.summary}</p>}
+            </div>
+          </details>
           <WorkReportEditorActions
-            disabled={isSavingWorkLog || !!invalidFollowUp || !selectedTask || !workLogDraft.participantIds.length || !bootstrap.members.length}
+            disabled={isSavingWorkLog || !!invalidFollowUp || !selectedTask || needsParticipant}
             isSaving={isSavingWorkLog}
             onCancel={closeWorkLogModal}
             submitLabel={followUp ? submitLabels[followUp.kind] : "Add work log"}
