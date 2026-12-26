@@ -222,6 +222,10 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
         return;
       }
 
+      if (!Number.isFinite(model.workLogDraft.hours) || model.workLogDraft.hours < 1 / 60) {
+        model.setDataMessage("Enter at least one minute of work.");
+        return;
+      }
       const { followUp, submissionId: timerId } = model.workLogDraft;
       const submissionId = timerId ?? manualLogId.current;
       const notes = model.workLogDraft.notes.trim();

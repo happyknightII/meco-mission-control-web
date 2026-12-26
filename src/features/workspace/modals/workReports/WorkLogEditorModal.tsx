@@ -1,3 +1,4 @@
+import { mentionedTask, noteMinutes, suggestedAction } from "./workNote";
 import "./workLogEditor.css";
 import { ReportParticipants, ReportTaskField } from "./ReportTaskField";
 import { ModalDialog } from "@/components/ModalDialog";
@@ -15,7 +16,8 @@ function draftTaskTitle(notes: string) {
   return (next?.[1] ?? notes).trim().split(/\n/)[0].slice(0, 100);
 }
 
-const submitLabels = { qa: "Log work and request QA", help: "Log work and ask for help", task: "Log work and create task" };
+const actions = { qa: "Request QA", parts: "Flag missing parts", both: "Request QA and flag parts",
+  help: "Ask for help", task: "Create task" } as const;
 
 interface WorkLogEditorModalProps {
   signedInMemberId?: string | null;
@@ -45,10 +47,13 @@ export function WorkLogEditorModal({
     if (JSON.stringify(workLogDraft) !== initialDraft.current && !window.confirm("Discard unsaved changes?")) return;
     onClose();
   };
-  const [minutes, setMinutesText] = useState(() => String(Math.round(workLogDraft.hours * 60)));
+  const [editing, setEditing] = useState(false);
+  const manualMinutes = useRef(!!workLogDraft.submissionId || workLogDraft.hours > 0);
+  const minutes = workLogDraft.hours ? String(Math.round(workLogDraft.hours * 60)) : "";
   function setMinutes(value: string) {
-    setMinutesText(value);
-    setWorkLogDraft((current) => ({ ...current, hours: Number(value) / 60 }));
+    setEditing(true);
+    manualMinutes.current = true;
+    if (Number.isSafeInteger(Number(value))) setWorkLogDraft((current) => ({ ...current, hours: Number(value) / 60 }));
   }
   const selectedTask = bootstrap.tasks.find((task) => task.id === workLogDraft.taskId);
 
@@ -71,9 +76,20 @@ export function WorkLogEditorModal({
   const invalidFollowUp = followUp && (!canFollowUp || notes.trim().length < 2 ||
     (followUp.kind === "task" && (!canCreateTask || followUp.title.trim().length < 3)) ||
     (followUp.kind === "qa" && !mentors.some(member => member.id === followUp.mentorId)));
-  const suggestion = /\b(help|blocked|stuck)\b/i.test(notes) ? "help"
-    : mentors.length && /\b(qa|inspect|inspection|review)\b/i.test(notes) ? "qa"
-    : canCreateTask && /\b(next|todo|follow[ -]?up)\b/i.test(notes) ? "task" : null;
+  const match = !workLogDraft.taskId && notes.trim() && mentionedTask(notes, bootstrap.tasks);
+  const suggestion = canFollowUp && suggestedAction(notes, !!mentors.length, canCreateTask);
+  const selected = followUp?.kind === "qa" && followUp.parts ? "both" : followUp?.kind;
+  const choices = (Object.keys(actions) as (keyof typeof actions)[]).filter(key =>
+    key === "qa" || key === "both" ? mentors.length : key !== "task" || canCreateTask);
+  function choose(action: string) {
+    if (action === "qa" || action === "both") {
+      const mentor = mentors.find(member => member.id === selectedTask?.mentorId) ?? (mentors.length === 1 ? mentors[0] : null);
+      const mentorId = followUp?.kind === "qa" ? followUp.mentorId : mentor?.id ?? "";
+      updateFollowUp({ kind: "qa", mentorId, ...(action === "both" && { parts: true as const }) });
+    } else if (action === "task") updateFollowUp({ kind: "task", title: draftTaskTitle(notes) });
+    else if (action === "help" || action === "parts") updateFollowUp({ kind: action });
+    else updateFollowUp();
+  }
 
   return (
     <ModalDialog label="Add work log" onClose={closeWorkLogModal}>
@@ -96,70 +112,76 @@ export function WorkLogEditorModal({
           onSubmit={handleWorkLogSubmit}
           style={{ color: "var(--text-copy)" }}
         >
-          <ReportTaskField
-            bootstrap={bootstrap}
-            selectedTask={selectedTask}
-            taskId={workLogDraft.taskId}
-            photoUrl={workLogDraft.photoUrl}
-            onSelect={(task, photoUrl) => setWorkLogDraft((current) => ({
-              ...current, taskId: task.id, photoUrl,
-              followUp: task.id === current.taskId ? current.followUp : undefined,
-            }))}
-          />
-          <div className="field modal-wide">
-            <label htmlFor="work-log-minutes">Minutes</label>
-            {workLogDraft.submissionId && !workLogDraft.hours && <small>Less than one minute recorded. Enter the actual duration (minimum one minute).</small>}
-            <div className="work-log-duration">
-              <input
-                id="work-log-minutes"
-                min="1"
-                inputMode="numeric"
-                onChange={(event) => setMinutes(event.currentTarget.value)}
-                required
-                type="number"
-                value={minutes}
-              />
-              <div role="group" aria-label="Quick duration">
-                {[5, 15, 30, 60].map((value) => (
-                  <button key={value} type="button" className="secondary-action"
-                    aria-pressed={minutes === String(value)}
-                    onClick={() => setMinutes(String(value))}>{value}m</button>
-                ))}
-              </div>
-            </div>
-          </div>
           <label className="field modal-wide">
-            <span>Notes</span>
+            <span>What changed?</span>
             <textarea
               onChange={event => {
                 const notes = event.currentTarget.value;
-                setWorkLogDraft(current => ({ ...current, notes }));
+                const inferred = manualMinutes.current ? null : Number(noteMinutes(notes)) / 60;
+                setWorkLogDraft(current => ({ ...current, notes, hours: inferred ?? current.hours }));
               }}
-              placeholder="What changed? What should the next person do?"
+              placeholder="15 min, fitted the intake. Waiting on bearings."
               rows={3}
               value={workLogDraft.notes}
             />
           </label>
+          {match && <button type="button" className="secondary-action modal-wide" disabled={isSavingWorkLog}
+            onClick={() => setWorkLogDraft(current => ({ ...current, taskId: match.id }))}>
+            Use task · {match.title}
+          </button>}
+          {selectedTask && minutes && !editing ?
+            <button type="button" className="secondary-action modal-wide work-log-context" onClick={() => setEditing(true)}>
+              <span>{selectedTask.title} · {minutes} min</span> Edit
+            </button> : <>
+            <ReportTaskField
+              bootstrap={bootstrap}
+              selectedTask={selectedTask}
+              taskId={workLogDraft.taskId}
+              photoUrl={workLogDraft.photoUrl}
+              onSelect={(task, photoUrl) => setWorkLogDraft((current) => ({
+                ...current, taskId: task.id, photoUrl,
+                followUp: task.id === current.taskId ? current.followUp : undefined,
+              }))}
+            />
+            <div className="field modal-wide">
+              <label htmlFor="work-log-minutes">Minutes</label>
+              {workLogDraft.submissionId && !workLogDraft.hours && <small>Less than one minute recorded. Enter the actual duration (minimum one minute).</small>}
+              <div className="work-log-duration">
+                <input
+                  id="work-log-minutes" placeholder="Min"
+                  min="1"
+                  inputMode="numeric"
+                  onChange={(event) => setMinutes(event.currentTarget.value)}
+                  required
+                  type="number"
+                  value={minutes}
+                />
+                <div role="group" aria-label="Quick duration">
+                  {[5, 10, 15, 30, 60].map((value) => (
+                    <button key={value} type="button" className="secondary-action"
+                      aria-pressed={minutes === String(value)}
+                      onClick={() => setMinutes(String(value))}>{value}m</button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </>}
           {(canFollowUp || followUp) && (
             <div className="field modal-wide">
-              <label htmlFor="work-log-follow-up">Follow-up{project && ` · ${project.name}`}</label>
-              <select id="work-log-follow-up" value={followUp?.kind ?? ""} disabled={isSavingWorkLog}
-                onChange={event => {
-                  switch (event.target.value) {
-                    case "qa": return updateFollowUp({ kind: "qa", mentorId: mentors.find(member => member.id === selectedTask?.mentorId)?.id ?? "" });
-                    case "help": return updateFollowUp({ kind: "help" });
-                    case "task": return updateFollowUp({ kind: "task", title: draftTaskTitle(notes) });
-                    default: return updateFollowUp();
-                  }
-                }}>
+              {suggestion && !followUp && <button type="button" className="secondary-action"
+                disabled={isSavingWorkLog} onClick={() => choose(suggestion)}>
+                Suggested · {actions[suggestion]}
+              </button>}
+              <select aria-label="Follow-up" value={selected ?? ""} disabled={isSavingWorkLog}
+                onChange={event => choose(event.target.value)}>
                 <option value="">Log only</option>
-                <option value="help" disabled={!canFollowUp}>Ask for help{suggestion === "help" && " (suggested)"}</option>
-                {(mentors.length > 0 || followUp?.kind === "qa") && <option value="qa" disabled={!mentors.length}>Request QA{suggestion === "qa" && " (suggested)"}</option>}
-                {(canCreateTask || followUp?.kind === "task") && <option value="task" disabled={!canCreateTask}>Create task{suggestion === "task" && " (suggested)"}</option>}
+                {choices.map(key => <option key={key} value={key}>{actions[key]}</option>)}
+                {selected && !choices.includes(selected) && <option value={selected} disabled>{actions[selected]} unavailable</option>}
               </select>
+              {(selected === "parts" || selected === "both") && <small>Flags missing parts for the team. No order will be placed.</small>}
               {followUp?.kind === "qa" && <label className="field">
                 <span>QA mentor</span>
-                <select disabled={isSavingWorkLog} required value={followUp.mentorId} onChange={event => updateFollowUp({ kind: "qa", mentorId: event.target.value })}>
+                <select disabled={isSavingWorkLog} required value={followUp.mentorId} onChange={event => updateFollowUp({ ...followUp, mentorId: event.target.value })}>
                   <option value="">Choose a mentor</option>
                   {mentors.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
                 </select>
@@ -176,11 +198,10 @@ export function WorkLogEditorModal({
             onToggle={event => setDetailsOpen(event.currentTarget.open)}
             onInvalidCapture={event => { event.currentTarget.open = true; }}>
             <summary>
-              Participants · {needsParticipant ? (bootstrap.members.length ? "Choose at least one" : "No members available")
+              {needsParticipant ? (bootstrap.members.length ? "Choose at least one" : "No members available")
                 : participants.map(name => name ?? "Unavailable member").join(", ")}
               {" · "}{workLogDraft.date || "Choose date"}
-              {selectedTask && (workLogDraft.photoUrl ? " · Photo attached" : " · Photo")}
-              {selectedTask?.summary && " · Task details"}
+              {workLogDraft.photoUrl ? " · Photo attached" : " · More"}
             </summary>
             <div className="work-log-options">
               <ReportParticipants members={bootstrap.members} task={selectedTask} value={workLogDraft.participantIds}
@@ -205,10 +226,10 @@ export function WorkLogEditorModal({
             </div>
           </details>
           <WorkReportEditorActions
-            disabled={isSavingWorkLog || !!invalidFollowUp || !selectedTask || needsParticipant}
+            disabled={isSavingWorkLog || !minutes || !!invalidFollowUp || !selectedTask || needsParticipant}
             isSaving={isSavingWorkLog}
             onCancel={closeWorkLogModal}
-            submitLabel={followUp ? submitLabels[followUp.kind] : "Add work log"}
+            submitLabel={selected === "both" ? "Log + QA + parts" : selected ? "Log · " + actions[selected] : "Add work log"}
           />
         </form>
       </section>

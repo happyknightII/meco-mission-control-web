@@ -1,0 +1,29 @@
+.qa-report-form .field, .qa-report-form details { min-width: 0; overflow-wrap: anywhere; }
+.qa-report-form summary { cursor: pointer; padding-block: 0.5rem; }
+.qa-report-form .modal-actions { flex-wrap: wrap; }
+.qa-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.qa-options p { margin: 0; white-space: pre-wrap; }
+
+.qa-result {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  gap: 0.5rem;
+  border: 0;
+}
+
+.qa-result legend { padding: 0 0 0.25rem; color: var(--text-title); }
+.qa-result label {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  cursor: pointer;
+  padding: 0.6rem;
+  border: 1px solid var(--border-base);
+  border-radius: 10px;
+}
+
+.qa-result label:has(:checked) { border-color: var(--text-accent); background: var(--bg-row-alt); }
+.qa-result input { margin: 0; accent-color: var(--text-accent); }

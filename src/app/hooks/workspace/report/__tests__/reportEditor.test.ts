@@ -1,3 +1,4 @@
+import { noteMinutes, suggestedAction } from "@/features/workspace/modals/workReports/workNote";
 import * as timers from "@/lib/workTimer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
@@ -101,6 +102,13 @@ it("scopes the log, retries a single follow-up and closes on acknowledgement des
   const form = { preventDefault: jest.fn() } as never;
   state.activePersonFilter = [state.bootstrap.members[1].id];
   render().openCreateWorkLogModal();
+  const note = "15 min, finished the intake. Needs inspection. Waiting on two bearings.";
+  expect(noteMinutes(note)).toBe("15");
+  expect(noteMinutes("Order 2 motors in 15 minutes")).toBe("");
+  expect(noteMinutes("Spent 1 hour 15 minutes fitting")).toBe("");
+  expect(suggestedAction(note, true, false)).toBe("both");
+  expect(suggestedAction(note, false, false)).toBe("parts");
+  expect(state.workLogDraft.hours).toBe(0);
   expect(state.workLogDraft.participantIds).toEqual([state.signedInMember!.id]);
   expect(state.workLogDraft.taskId).toBe("");
   await render().handleWorkLogSubmit(form);

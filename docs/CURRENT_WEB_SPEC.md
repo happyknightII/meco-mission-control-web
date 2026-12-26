@@ -342,7 +342,11 @@ A traveler reinspection identifies the original hold and records the outcome for
 
 ## Running a small meeting
 
-The work-log editor puts task, minutes and notes first. Expand participant and date details for corrections, photos or task context. The editor starts on **Log only**. A note can suggest a follow-up without selecting it. Active assigned students and team leads, mentors and admins can choose a nonblocking help request or request QA from an active mentor for eligible work. Leads, mentors and admins can also create one unassigned task in the same project. Review the suggested title or mentor before saving. Switching tasks clears the choice. The platform saves the recorded log and its follow-up together using one submission ID, retained on retries. Local demo and tutorial work logs do not create follow-ups.
+Work logs open with the note first. A manual log starts without a duration. Start the note with “15 min, …” or “Spent 1 hour …” to fill minutes automatically. Timers and explicit corrections take precedence. A single matching unfinished task title offers a shortcut in an unscoped log. Expand details for participant and date corrections, photos or task context.
+
+The editor starts on **Log only**. Suggestions require selection. Active assigned students and team leads, mentors and admins can flag missing parts, ask for help or request QA from an eligible mentor. QA and missing parts can be submitted together. The parts flag creates a nonblocking help record and places no order. Leads, mentors and admins can also create an unassigned task in the same project. Changing tasks clears the follow-up. The platform saves the log and chosen actions together under one submission ID retained on retry. Local demo and tutorial work logs do not create follow-ups.
+
+QA requires a deliberate result selection for the current task. Changing tasks clears the selection. Participants, observation date, attachments and task context expand on demand. Approval remains a separate authorized action.
 
 Work logs and QA reports list assigned people first. Choose actual participants individually. A help request can reuse the latest recorded note for review before sending.
 

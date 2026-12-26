@@ -15,7 +15,7 @@ export function buildEmptyWorkLogPayload(
   return {
     taskId: "",
     date: localTodayDate(),
-    hours: 1,
+    hours: 0,
     participantIds: participantId ? [participantId] : [],
     notes: "",
     photoUrl: "",
