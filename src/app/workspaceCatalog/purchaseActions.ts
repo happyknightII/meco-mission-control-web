@@ -44,10 +44,15 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
     selectedSeasonId,
     toDraft: purchaseToPayload,
   });
-  const openCreatePurchaseModalAndResetFinalCost = useCallback((material?: MaterialRecord, plannedQuantity?: number) => {
+  const openCreatePurchaseModalAndResetFinalCost = useCallback((
+    source?: MaterialRecord | { title: string; quantity?: number }, plannedQuantity?: number,
+  ) => {
     originalOrder.current = null;
     openCreatePurchaseModal();
-    if (material) {
+    if (source && !("id" in source)) {
+      setPurchaseDraft(current => ({ ...current, title: source.title, quantity: source.quantity ?? null }));
+    } else if (source) {
+      const material = source;
       const quantity = plannedQuantity ?? null;
       const vendor = bootstrap.vendors.find(row => !row.isArchived && row.id === material.preferredVendorId);
       setPurchaseDraft(current => {

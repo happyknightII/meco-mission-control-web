@@ -190,6 +190,19 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
           <WorkspaceModalHost
             {...c}
             bootstrap={c.scopedBootstrap}
+            canDraftTask={canManageTasks}
+            onDraftNote={memberId ? draft => {
+              if (draft.kind === "task" && !canManageTasks) return;
+              c.closeWorkLogModal();
+              switch (draft.kind) {
+                case "task": return c.openCreateTaskModal({ title: draft.title });
+                case "purchase": return c.openCreatePurchaseModal(draft);
+                case "part": return c.openCreatePartDefinitionModal(draft.title);
+                case "document": return c.openCreateArtifactModal("document", draft);
+                case "tool":
+                case "material": return c.openCreateMaterialModal(draft.kind === "tool" ? "tool" : undefined, draft.title);
+              }
+            } : undefined}
             canManageOrders={isMentorOrAdmin || localMode === "demo"}
             canReviewQa={isMentorOrAdmin}
             signedInMemberId={memberId}

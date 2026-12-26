@@ -1,5 +1,6 @@
-import { mentionedTask, noteMinutes, suggestedAction } from "./workNote";
+import { mentionedTask, noteMinutes, suggestedAction } from "../../../../../contracts/platform/workNote";
 import "./workLogEditor.css";
+import { noteDraft, type NoteDraft } from "./noteDraft";
 import { ReportParticipants, ReportTaskField } from "./ReportTaskField";
 import { ModalDialog } from "@/components/ModalDialog";
 import { useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
@@ -20,6 +21,8 @@ const actions = { qa: "Request QA", parts: "Flag missing parts", both: "Request 
   help: "Ask for help", task: "Create task" } as const;
 
 interface WorkLogEditorModalProps {
+  onDraftNote?: (draft: NoteDraft) => void;
+  canDraftTask?: boolean;
   signedInMemberId?: string | null;
   requestedQaTaskIds?: readonly string[];
   bootstrap: BootstrapPayload;
@@ -33,6 +36,8 @@ interface WorkLogEditorModalProps {
 
 export function WorkLogEditorModal({
   bootstrap,
+  onDraftNote,
+  canDraftTask,
   signedInMemberId,
   requestedQaTaskIds,
   closeWorkLogModal: onClose,
@@ -76,6 +81,9 @@ export function WorkLogEditorModal({
   const invalidFollowUp = followUp && (!canFollowUp || notes.trim().length < 2 ||
     (followUp.kind === "task" && (!canCreateTask || followUp.title.trim().length < 3)) ||
     (followUp.kind === "qa" && !mentors.some(member => member.id === followUp.mentorId)));
+  const canSwitch = onDraftNote && !workLogDraft.taskId && !manualMinutes.current &&
+    JSON.stringify({ ...workLogDraft, notes: "" }) === initialDraft.current;
+  const draft = canSwitch && noteDraft(notes, !!canDraftTask);
   const match = !workLogDraft.taskId && notes.trim() && mentionedTask(notes, bootstrap.tasks);
   const suggestion = canFollowUp && suggestedAction(notes, !!mentors.length, canCreateTask);
   const selected = followUp?.kind === "qa" && followUp.parts ? "both" : followUp?.kind;
@@ -120,11 +128,15 @@ export function WorkLogEditorModal({
                 const inferred = manualMinutes.current ? null : Number(noteMinutes(notes)) / 60;
                 setWorkLogDraft(current => ({ ...current, notes, hours: inferred ?? current.hours }));
               }}
-              placeholder="15 min, fitted the intake. Waiting on bearings."
+              placeholder={canSwitch ? "15 min, fitted the intake. Or try “Buy 4 bearings”." : "15 min, fitted the intake. Waiting on bearings."}
               rows={3}
               value={workLogDraft.notes}
             />
           </label>
+          {draft && onDraftNote && <button type="button" className="secondary-action modal-wide" disabled={isSavingWorkLog}
+            onClick={() => onDraftNote(draft)}>
+            Review {draft.kind}{draft.kind === "purchase" && draft.quantity ? " · Qty " + draft.quantity : ""}
+          </button>}
           {match && <button type="button" className="secondary-action modal-wide" disabled={isSavingWorkLog}
             onClick={() => setWorkLogDraft(current => ({ ...current, taskId: match.id }))}>
             Use task · {match.title}

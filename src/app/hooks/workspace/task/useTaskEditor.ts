@@ -76,11 +76,11 @@ export function useTaskEditor({ canApplyTaskDelta, bootstrap, scopedBootstrap, s
     if (activeTimelineTaskDetailId && !activeTimelineTaskDetail) setActiveTimelineTaskDetailId(null);
   }, [activeTaskId, activeTimelineTaskDetail, activeTimelineTaskDetailId, bootstrap, closeTaskModal, taskModalMode]);
 
-  function openCreateTaskModal(options: { memberId?: string; fromTimeline?: boolean } = {}) {
+  function openCreateTaskModal(options: { memberId?: string; fromTimeline?: boolean; title?: string } = {}) {
     resetTaskEditor();
     setActiveTimelineTaskDetailId(null);
     setActiveTaskId(null);
-    setTaskDraft(buildEmptyTaskPayload(scopedBootstrap, selectedProjectId, options.memberId));
+    setTaskDraft({ ...buildEmptyTaskPayload(scopedBootstrap, selectedProjectId, options.memberId), title: options.title ?? "" });
     setShowTimelineCreateToggleInTaskModal(options.fromTimeline ?? false);
     setTaskModalMode("create");
   }

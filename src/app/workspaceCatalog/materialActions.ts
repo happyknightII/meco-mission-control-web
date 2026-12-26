@@ -60,9 +60,9 @@ export function useMaterialEditor({
     records: bootstrap.materials,
     setDataMessage,
   });
-  const openCreateInventoryItem = useCallback((category?: MaterialCategory) => {
+  const openCreateInventoryItem = useCallback((category?: MaterialCategory, name = "") => {
     openCreateMaterialModal();
-    if (category) setMaterialDraft((current) => ({ ...current, category }));
+    if (category || name) setMaterialDraft(current => ({ ...current, category: category ?? current.category, name }));
   }, [openCreateMaterialModal, setMaterialDraft]);
 
   const handleMaterialSubmit = useCallback(async (milestone: React.FormEvent<HTMLFormElement>) => {

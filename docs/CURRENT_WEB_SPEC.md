@@ -39,6 +39,8 @@ Keep season and project scope in the sidebar selector. Open a competition milest
 
 Linked members can open **Log work** from the shared plus menu on Today. Views with dedicated plus menus retain their own actions. The global work log starts without a task. A task-specific log starts with its task selected.
 
+Before entering other log details, linked members can type a single request like **Buy 4 bearings**, **New tool: calipers**, **Material: nylon**, **Part: axle** or **Doc: BOM https://example.org/bom**. Leads, mentors and admins can also use **Task: align intake**. Review opens the normal editor with the suggested fields filled in. Switching replaces the unsaved note and never submits either form. Local rules require no model or network request.
+
 Task creation keeps title, project, work type, target, owner and summary directly editable. Group, status, estimate and documentation expand together. New web tasks start with zero estimated hours. Required robot manufacturing details remain visible. Optional specifications, purchase approvals, shipping, inventory metadata and machine records use expandable sections. Invalid inputs open their section.
 
 New subsystems start without a parent, engineer or mentors. New part definitions start without a material. People accepts a pasted contact such as `Alex Rivera <alex@example.org>` in a blank name field when email is also blank. Role changes remain explicit. Profile photos and attendance planning share an expandable section.

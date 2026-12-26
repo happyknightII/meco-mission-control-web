@@ -42,6 +42,8 @@ export interface WorkspaceModalHostViewProps {
   partDefinitionsById: Record<string, BootstrapPayload["partDefinitions"][number]>;
   closeQaReportModal: () => void;
   closeMilestoneReportModal: () => void;
+  onDraftNote?: (draft: import("../modals/workReports/noteDraft").NoteDraft) => void;
+  canDraftTask?: boolean;
   closeWorkLogModal: () => void;
   canAskForHelp: boolean;
   handleUpdateRisk: (riskId: string, patch: Partial<RiskPayload>) => Promise<void>;

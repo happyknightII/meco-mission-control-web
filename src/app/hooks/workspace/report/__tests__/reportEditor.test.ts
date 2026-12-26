@@ -1,4 +1,5 @@
-import { noteMinutes, suggestedAction } from "@/features/workspace/modals/workReports/workNote";
+import { noteDraft } from "@/features/workspace/modals/workReports/noteDraft";
+import { noteMinutes, suggestedAction } from "../../../../../../contracts/platform/workNote";
 import * as timers from "@/lib/workTimer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
@@ -97,11 +98,25 @@ it("hands an eligible assigned student to the assigned mentor through one QA req
 
 beforeEach(() => jest.clearAllMocks());
 
-it("scopes the log, retries a single follow-up and closes on acknowledgement despite refresh failure", async () => {
+it("scopes work note suggestions and retries a single follow-up until acknowledgement", async () => {
   const { state, render, task } = setup();
   const form = { preventDefault: jest.fn() } as never;
   state.activePersonFilter = [state.bootstrap.members[1].id];
   render().openCreateWorkLogModal();
+  expect(noteDraft("Please buy 4 bearings", false)).toEqual({ kind: "purchase", title: "bearings", quantity: 4 });
+  expect(noteDraft("Buy 4x 608 bearings", false)).toEqual({ kind: "purchase", title: "608 bearings", quantity: 4 });
+  expect(noteDraft("order 3 x 5 plate", true)).toEqual({ kind: "purchase", title: "3 x 5 plate" });
+  expect(noteDraft("Task: Test intake", false)).toBeNull();
+  expect(noteDraft("Task: Test intake", true)).toEqual({ kind: "task", title: "Test intake" });
+  for (const kind of ["part", "material", "tool"]) {
+    expect(noteDraft("New " + kind + ": Spacer", false)).toEqual({ kind, title: "Spacer" });
+  }
+  expect(noteDraft("Doc: BOM https://example.org/bom", true)).toEqual({
+    kind: "document", title: "BOM", uri: "https://example.org/bom",
+  });
+  for (const note of ["Do not buy 3 motors", "Fitted parts", "task: do not order", "Doc: BOM javascript:bad", "buy pins\nTask: align"]) {
+    expect(noteDraft(note, true)).toBeNull();
+  }
   const note = "15 min, finished the intake. Needs inspection. Waiting on two bearings.";
   expect(noteMinutes(note)).toBe("15");
   expect(noteMinutes("Order 2 motors in 15 minutes")).toBe("");

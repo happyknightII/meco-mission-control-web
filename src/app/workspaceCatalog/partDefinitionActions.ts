@@ -25,7 +25,7 @@ export function usePartDefinitionActions({ bootstrap, handleUnauthorized, loadWo
 }) {
   const { beginOperation, resetEditor, isSaving: isSavingPartDefinition, isDeleting: isDeletingPartDefinition } =
     useCatalogEditorLifecycle({ loadWorkspace, selectedProjectId, selectedSeasonId });
-  const makeCreatePartDefinitionDraft = useCallback(() => buildEmptyPartDefinitionPayload(bootstrap), [bootstrap]);
+  const makeCreatePartDefinitionDraft = useCallback((name = "") => ({ ...buildEmptyPartDefinitionPayload(bootstrap), name }), [bootstrap]);
   const {
     modalMode: partDefinitionModalMode,
     activeRecordId: activePartDefinitionId,

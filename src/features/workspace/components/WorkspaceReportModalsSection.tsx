@@ -14,6 +14,8 @@ export function WorkspaceReportModalsSection(props: WorkspaceModalHostViewProps)
       {props.workLogModalMode ? (
         <WorkLogEditorModal
           bootstrap={props.bootstrap}
+          onDraftNote={props.onDraftNote}
+          canDraftTask={props.canDraftTask}
           closeWorkLogModal={props.closeWorkLogModal}
           signedInMemberId={getLocalWorkspaceMode() ? null : props.signedInMemberId}
           requestedQaTaskIds={props.requestedQaTaskIds}

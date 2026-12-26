@@ -23,11 +23,13 @@ export function useArtifactActions({ bootstrap, handleUnauthorized, loadWorkspac
 }) {
   const { beginOperation, resetEditor, isSaving: isSavingArtifact, isDeleting: isDeletingArtifact } =
     useCatalogEditorLifecycle({ loadWorkspace, selectedProjectId, selectedSeasonId });
-  const makeCreateArtifactDraft = useCallback((kind: ArtifactKind) =>
-    buildEmptyArtifactPayload(scopedBootstrap, {
+  const makeCreateArtifactDraft = useCallback((kind: ArtifactKind, link?: { title: string; uri: string }) => ({
+    ...buildEmptyArtifactPayload(scopedBootstrap, {
       projectId: selectedProjectId ?? undefined,
       kind,
-    }), [scopedBootstrap, selectedProjectId]);
+    }),
+    title: link?.title ?? "", uri: link?.uri ?? "",
+  }), [scopedBootstrap, selectedProjectId]);
   const {
     modalMode: artifactModalMode,
     activeRecordId: activeArtifactId,

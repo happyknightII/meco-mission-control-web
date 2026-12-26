@@ -1,7 +1,5 @@
-import type { TaskRecord } from "@/types/recordsExecution";
-
 // Only infer elapsed time from an explicit opening duration or "spent ...".
-export function noteMinutes(notes: string) {
+export function noteMinutes(notes) {
   const durations = [...notes.matchAll(/\b(\d+)\s*(minutes?|mins?|m|hours?|hrs?|h)\b/gi)];
   if (durations.length !== 1) return "";
   const [match] = durations;
@@ -12,7 +10,7 @@ export function noteMinutes(notes: string) {
   return minutes > 0 && minutes <= 1440 ? String(minutes) : "";
 }
 
-export function suggestedAction(notes: string, qa: boolean, task: boolean) {
+export function suggestedAction(notes, qa, task) {
   const parts = /\b(?:waiting (?:on|for)|out of|missing|need(?:s)? to order|order more|short of)\b[^.!?\n]*\b(?:parts?|bearings?|motors?|screws?|bolts?|nuts?|washers?|belts?|gears?|stock|material|hardware|connectors?|wire|wheels?|batter(?:y|ies))\b/i.test(notes);
   const review = qa && /\b(qa|inspect|inspection|review)\b/i.test(notes);
   if (parts) return review ? "both" : "parts";
@@ -22,8 +20,8 @@ export function suggestedAction(notes: string, qa: boolean, task: boolean) {
   return null;
 }
 
-export function mentionedTask(notes: string, tasks: readonly TaskRecord[]) {
-  const words = (text: string) => " " + text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
+export function mentionedTask(notes, tasks) {
+  const words = (text) => " " + text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
   const note = words(notes);
   const matches = tasks.filter(task => task.status !== "complete" && task.status !== "unrecorded" &&
     task.title.trim().length >= 4 && note.includes(words(task.title)));
