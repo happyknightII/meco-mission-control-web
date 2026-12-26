@@ -97,7 +97,7 @@ export function buildEmptyTaskPayload(
     priority: "medium",
     status: "not-started",
     checklistItems: [],
-    estimatedHours: 4,
+    estimatedHours: 0,
     taskDependencies: [],
     manufacturingDetails: null,
     requiresDocumentation: false,

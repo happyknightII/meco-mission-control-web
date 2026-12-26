@@ -9,13 +9,11 @@ import type { TaskRecord } from "@/types/recordsExecution";
 import { formatIterationVersion } from "@/lib/appUtils/common";
 import { TASK_PRIORITY_OPTIONS } from "../../../../shared/model/workspaceOptions";
 import { taskAssigneeIds } from "@/lib/appUtils/taskTargets/conversions";
-import type { TaskDetailsEditableField } from "../../taskModalTypes";
 import { getStableToneClassName } from "./taskDetailsOverviewTone";
 
 interface UseTaskDetailsOverviewModelArgs {
   activeTask: TaskRecord;
   bootstrap: BootstrapPayload;
-  setEditingField: Dispatch<SetStateAction<TaskDetailsEditableField | null>>;
   setTaskDraft?: Dispatch<SetStateAction<TaskPayload>>;
   taskDraft?: TaskPayload;
 }
@@ -23,7 +21,6 @@ interface UseTaskDetailsOverviewModelArgs {
 export function useTaskDetailsOverviewModel({
   activeTask,
   bootstrap,
-  setEditingField,
   setTaskDraft,
   taskDraft,
 }: UseTaskDetailsOverviewModelArgs) {
@@ -91,7 +88,6 @@ export function useTaskDetailsOverviewModel({
         ? uniqueIds([...current.assigneeIds, ownerId])
         : current.assigneeIds,
     }));
-    setEditingField(null);
   };
 
   const handleAssignedChange = (selection: string[]) => {
@@ -100,7 +96,6 @@ export function useTaskDetailsOverviewModel({
       ...current,
       assigneeIds: uniqueIds([...selection, current.ownerId]),
     }));
-    setEditingField(null);
   };
 
   const handleMentorChange = (selection: string[]) => {
@@ -108,7 +103,6 @@ export function useTaskDetailsOverviewModel({
       ...current,
       mentorId: selection[0] ?? null,
     }));
-    setEditingField(null);
   };
 
   return {

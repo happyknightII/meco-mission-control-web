@@ -4,17 +4,9 @@ import type { TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
 
 export type TaskDetailsEditableField =
-  | "title"
-  | "summary"
-  | "priority"
-  | "owner"
-  | "assigned"
-  | "mentor"
   | "startDate"
   | "dueDate"
   | "targetMilestone"
-  | "discipline"
-  | "target"
   | "mechanism"
   | "parts";
 

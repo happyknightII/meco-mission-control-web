@@ -1,80 +1,81 @@
+import { FormDetails } from "@/features/workspace/shared/FormDetails";
+import { getTaskProjectOptions } from "@/lib/appUtils/taskTargets/payloadDefaults";
+import type { BootstrapPayload } from "@/types/bootstrap";
 import type { Dispatch, SetStateAction } from "react";
 
 import { TASK_STATUS_OPTIONS } from "@/features/workspace/shared/model/workspaceOptions";
 import type { TaskPayload } from "@/types/payloads/task";
 
 interface TaskEditorCreateMetadataSectionProps {
+  bootstrap: BootstrapPayload;
   setTaskDraft: Dispatch<SetStateAction<TaskPayload>>;
   taskDraft: TaskPayload;
 }
 
 export function TaskEditorCreateMetadataSection({
+  bootstrap,
   setTaskDraft,
   taskDraft,
 }: TaskEditorCreateMetadataSectionProps) {
+  const { groups } = getTaskProjectOptions(bootstrap, bootstrap.projects.find(row => row.id === taskDraft.projectId));
   return (
-    <details className="task-details-section-collapse modal-wide">
-      <summary className="task-details-section-title task-details-section-summary">
-        <span>Task metadata</span>
-      </summary>
-      <div className="task-details-section-grid">
-        <label className="field">
-          <span style={{ color: "var(--text-title)" }}>Status</span>
-          <select
-            onChange={(milestone) =>
-              setTaskDraft((current) => ({
-                ...current,
-                status: milestone.target.value as TaskPayload["status"],
-              }))
-            }
-            style={{
-              background: "var(--bg-row-alt)",
-              color: "var(--text-title)",
-              border: "1px solid var(--border-base)",
-            }}
-            value={taskDraft.status}
-          >
-            {TASK_STATUS_OPTIONS.filter(option => option.id !== "complete").map(option => (
-              <option key={option.id} value={option.id}>{option.name}</option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span style={{ color: "var(--text-title)" }}>Estimated hours</span>
+    <FormDetails summary="Group, status, estimate and documentation">
+      <label className="field task-detail-row task-detail-row-chip">
+        <span>Responsible group</span>
+        <select
+          onChange={(event) => setTaskDraft((current) => ({ ...current, responsibleGroupId: event.target.value || null }))}
+          value={taskDraft.responsibleGroupId ?? ""}
+        >
+          <option value="">Unassigned group</option>
+          {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+        </select>
+      </label>
+      <label className="field">
+        <span>Status</span>
+        <select
+          onChange={(milestone) =>
+            setTaskDraft((current) => ({
+              ...current,
+              status: milestone.target.value as TaskPayload["status"],
+            }))
+          }
+          value={taskDraft.status}
+        >
+          {TASK_STATUS_OPTIONS.filter(option => option.id !== "complete").map(option => (
+            <option key={option.id} value={option.id}>{option.name}</option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        <span>Estimated hours</span>
+        <input
+          min="0"
+          step="any"
+          onChange={(milestone) =>
+            setTaskDraft((current) => ({
+              ...current,
+              estimatedHours: Number(milestone.target.value),
+            }))
+          }
+          type="number"
+          value={taskDraft.estimatedHours}
+        />
+      </label>
+      <div className="checkbox-row modal-wide">
+        <label className="checkbox-field">
           <input
-            min="0"
-            step="any"
+            checked={taskDraft.requiresDocumentation}
             onChange={(milestone) =>
               setTaskDraft((current) => ({
                 ...current,
-                estimatedHours: Number(milestone.target.value),
+                requiresDocumentation: milestone.target.checked,
               }))
             }
-            style={{
-              background: "var(--bg-row-alt)",
-              color: "var(--text-title)",
-              border: "1px solid var(--border-base)",
-            }}
-            type="number"
-            value={taskDraft.estimatedHours}
+            type="checkbox"
           />
+          <span>Requires documentation</span>
         </label>
-        <div className="checkbox-row modal-wide">
-          <label className="checkbox-field">
-            <input
-              checked={taskDraft.requiresDocumentation}
-              onChange={(milestone) =>
-                setTaskDraft((current) => ({
-                  ...current,
-                  requiresDocumentation: milestone.target.checked,
-                }))
-              }
-              type="checkbox"
-            />
-            <span style={{ color: "var(--text-title)" }}>Requires documentation</span>
-          </label>
-        </div>
       </div>
-    </details>
+    </FormDetails>
   );
 }

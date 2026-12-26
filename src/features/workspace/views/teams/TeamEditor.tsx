@@ -1,3 +1,4 @@
+import { FormDetails } from "@/features/workspace/shared/FormDetails";
 import { indexRecordsById } from "@/lib/recordIds";
 import { includeSelectedOptions } from "../../shared/filters/workspaceFilterUtils";
 import { useState } from "react";
@@ -102,29 +103,31 @@ export function TeamEditor({ bootstrap, editingId, initial, saving, onSave, onCa
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
       </label>
-      <label className="field">
-        <span>Icon</span>
-        <select
-          value={draft.icon}
-          onChange={(event) => setDraft({ ...draft, icon: event.target.value as ResponsibleGroupIcon })}
-        >
-          {Object.entries(TEAM_ICONS).map(([icon, { label }]) => (
-            <option key={icon} value={icon}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <WorkspaceColorField
-        label="Team color"
-        seed={draft.name}
-        value={draft.color}
-        onChange={(color) => setDraft({ ...draft, color })}
-      />
-      <div className="team-icon-preview">
-        <TeamIcon team={{ ...draft, name: draft.name || "New team" }} size={20} />
-        <span>{draft.name || "New team"}</span>
-      </div>
+      <FormDetails summary="Team icon and color">
+        <label className="field">
+          <span>Icon</span>
+          <select
+            value={draft.icon}
+            onChange={(event) => setDraft({ ...draft, icon: event.target.value as ResponsibleGroupIcon })}
+          >
+            {Object.entries(TEAM_ICONS).map(([icon, { label }]) => (
+              <option key={icon} value={icon}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <WorkspaceColorField
+          label="Team color"
+          seed={draft.name}
+          value={draft.color}
+          onChange={(color) => setDraft({ ...draft, color })}
+        />
+        <div className="team-icon-preview">
+          <TeamIcon team={{ ...draft, name: draft.name || "New team" }} size={20} />
+          <span>{draft.name || "New team"}</span>
+        </div>
+      </FormDetails>
       {draft.seasonId && (
         <>
           <div className="field">

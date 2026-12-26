@@ -109,7 +109,7 @@ export function buildEmptyPartDefinitionPayload(bootstrap: BootstrapPayload): Pa
     isHardware: false,
     type: "custom",
     defaultAcquisitionMethod: "stock",
-    materialId: bootstrap.materials[0]?.id ?? null,
+    materialId: null,
     description: "",
     photoUrl: "",
   };
@@ -117,21 +117,6 @@ export function buildEmptyPartDefinitionPayload(bootstrap: BootstrapPayload): Pa
 
 export function buildEmptySubsystemPayload(bootstrap: BootstrapPayload): SubsystemPayload {
   const defaultProjectId = bootstrap.projects[0]?.id ?? "";
-  const defaultParentSubsystemId =
-    (
-      bootstrap.subsystems.find(
-        (subsystem) => subsystem.projectId === defaultProjectId && !subsystem.isArchived,
-      )?.id ??
-      bootstrap.subsystems.find((subsystem) => subsystem.projectId === defaultProjectId)?.id ??
-      getDefaultSubsystemId(bootstrap)
-    ) || null;
-  const firstResponsibleEngineer =
-    bootstrap.members.find((member) => member.role === "lead")?.id ??
-    bootstrap.members.find((member) => member.role === "student")?.id ??
-    bootstrap.members[0]?.id ??
-    null;
-  const firstMentor = bootstrap.members.find((member) => member.role === "mentor")?.id ?? null;
-
   return {
     projectId: defaultProjectId,
     name: "",
@@ -140,9 +125,9 @@ export function buildEmptySubsystemPayload(bootstrap: BootstrapPayload): Subsyst
     photoUrl: "",
     iteration: 1,
     isArchived: false,
-    parentSubsystemId: defaultParentSubsystemId,
-    responsibleEngineerId: firstResponsibleEngineer,
-    mentorIds: firstMentor ? [firstMentor] : [],
+    parentSubsystemId: null,
+    responsibleEngineerId: null,
+    mentorIds: [],
     layoutX: null,
     layoutY: null,
     layoutZone: DEFAULT_SUBSYSTEM_LAYOUT_ZONE,

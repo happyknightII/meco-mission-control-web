@@ -53,21 +53,16 @@ export const RosterAddPersonModal: React.FC<RosterAddPersonModalProps> = ({
         <div className="panel-header compact-header roster-modal-header">
           <div className="queue-section-header">
             <h3>Add person</h3>
-            <p className="section-copy">Create a new roster entry or reactivate one for this season.</p>
           </div>
         </div>
         <form className="compact-form roster-inline-form" onSubmit={onSubmit}>
-          <div className="field modal-wide">
-            <span>Mode</span>
-            <label className="checkbox-field">
-              <input
-                checked={reactivateExistingMember}
-                onChange={event => setReactivateMemberId(event.target.checked ? "" : null)}
-                type="checkbox"
-              />
-              <span>Reactivate existing inactive person for this season</span>
+          {(inactiveMembers.length > 0 || reactivateExistingMember) && (
+            <label className="checkbox-field modal-wide">
+              <input checked={reactivateExistingMember} type="checkbox"
+                onChange={event => setReactivateMemberId(event.target.checked ? "" : null)} />
+              Reactivate a returning member
             </label>
-          </div>
+          )}
           {reactivateExistingMember ? (
             <>
               <label className="field">

@@ -1,3 +1,4 @@
+import { FormDetails } from "@/features/workspace/shared/FormDetails";
 import { ModalDialog } from "@/components/ModalDialog";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -34,9 +35,6 @@ export function WorkstreamEditorModal({
       >
         <div className="panel-header compact-header">
           <div>
-            <p className="eyebrow" style={{ color: "var(--meco-blue)" }}>
-              Workflow editor
-            </p>
             <h2 style={{ color: "var(--text-title)" }}>
               {workstreamModalMode === "create" ? "Add workflow" : "Edit workflow"}
             </h2>
@@ -104,17 +102,19 @@ export function WorkstreamEditorModal({
               value={workstreamDraft.description}
             />
           </label>
-          <WorkspaceColorField
-            label="Workflow color"
-            onChange={(color) =>
-              setWorkstreamDraft((current) => ({
-                ...current,
-                color,
-              }))
-            }
-            seed={`${workstreamDraft.projectId}:${workstreamDraft.name}:workflow`}
-            value={workstreamDraft.color}
-          />
+          <FormDetails summary="Workflow color">
+            <WorkspaceColorField
+              label="Workflow color"
+              onChange={(color) =>
+                setWorkstreamDraft((current) => ({
+                  ...current,
+                  color,
+                }))
+              }
+              seed={`${workstreamDraft.projectId}:${workstreamDraft.name}:workflow`}
+              value={workstreamDraft.color}
+            />
+          </FormDetails>
           <div className="modal-actions modal-wide">
             {workstreamModalMode === "edit" && activeWorkstreamId ? (
               <button

@@ -10,24 +10,27 @@ import { FilterDropdown } from "../../shared/filters/FilterDropdown";
 import { changeTaskProject, getTaskProjectOptions } from "@/lib/appUtils/taskTargets/payloadDefaults";
 
 interface TaskEditorCreateProjectSectionProps {
+  creating: boolean;
   bootstrap: BootstrapPayload;
   setTaskDraft: Dispatch<SetStateAction<TaskPayload>>;
   taskDraft: TaskPayload;
 }
 
 export function TaskEditorCreateProjectSection({
+  creating,
   bootstrap,
   setTaskDraft,
   taskDraft,
 }: TaskEditorCreateProjectSectionProps) {
   const selectedProject = bootstrap.projects.find(({ id }) => id === taskDraft.projectId);
-  const { workTypes, groups } = getTaskProjectOptions(bootstrap, selectedProject);
+  const { workTypes } = getTaskProjectOptions(bootstrap, selectedProject);
 
   return (
-    <div className="task-details-section-grid modal-wide">
+    <div className="task-main-fields modal-wide">
       <label className="field task-detail-row task-detail-row-chip">
         <span style={{ color: "var(--text-title)" }}>Project</span>
-        <FilterDropdown
+        {creating ? <FilterDropdown
+          portalMenu
           allLabel="Choose project"
           ariaLabel="Set project"
           buttonInlineEditField="project"
@@ -42,7 +45,7 @@ export function TaskEditorCreateProjectSection({
           }}
           options={projectOptions(bootstrap)}
           value={taskDraft.projectId ? [taskDraft.projectId] : []}
-        />
+        /> : <strong>{selectedProject?.name ?? taskDraft.projectId}</strong>}
       </label>
       <label className="field task-detail-row task-detail-row-chip">
         <span style={{ color: "var(--text-title)" }}>Work type</span>
@@ -50,17 +53,9 @@ export function TaskEditorCreateProjectSection({
           onChange={(event) => applyTaskSelection(bootstrap, { ...taskDraft, workTypeId: event.target.value }, setTaskDraft)}
           value={taskDraft.workTypeId}
         >
+          {!workTypes.some(type => type.id === taskDraft.workTypeId) &&
+            <option disabled value={taskDraft.workTypeId}>{bootstrap.workTypes.find(type => type.id === taskDraft.workTypeId)?.name ?? "Choose work type"}</option>}
           {workTypes.map((workType) => <option key={workType.id} value={workType.id}>{workType.name}</option>)}
-        </select>
-      </label>
-      <label className="field task-detail-row task-detail-row-chip">
-        <span style={{ color: "var(--text-title)" }}>Responsible group</span>
-        <select
-          onChange={(event) => setTaskDraft((current) => ({ ...current, responsibleGroupId: event.target.value || null }))}
-          value={taskDraft.responsibleGroupId ?? ""}
-        >
-          <option value="">Unassigned group</option>
-          {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
         </select>
       </label>
     </div>

@@ -1,3 +1,4 @@
+import { FormDetails } from "@/features/workspace/shared/FormDetails";
 import { referenceLabels } from "@/features/workspace/shared/model/referenceName";
 import { EditorModalShell } from "@/features/workspace/modals/EditorModalShell";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
@@ -91,7 +92,7 @@ export function ArtifactEditorModal({
         </select>
       </label>
       <label className="field modal-wide">
-        <span style={{ color: "var(--text-title)" }}>Linked domain record</span>
+        <span style={{ color: "var(--text-title)" }}>Link to a record</span>
         <select onChange={(event) => {
           const [kind, id] = event.target.value.split(":");
           if (!kind || !id) return;
@@ -119,20 +120,7 @@ export function ArtifactEditorModal({
         </select>
       </label>
       <label className="field modal-wide">
-        <span style={{ color: "var(--text-title)" }}>Summary</span>
-        <textarea
-          onChange={(milestone) =>
-            setArtifactDraft((current) => ({
-              ...current,
-              summary: milestone.target.value,
-            }))
-          }
-          rows={3}
-          value={artifactDraft.summary}
-        />
-      </label>
-      <label className="field modal-wide">
-        <span style={{ color: "var(--text-title)" }}>Document URI</span>
+        <span style={{ color: "var(--text-title)" }}>Document link</span>
         <input
           onChange={(milestone) =>
             setArtifactDraft((current) => ({
@@ -145,16 +133,31 @@ export function ArtifactEditorModal({
           value={artifactDraft.uri}
         />
       </label>
-      <PhotoUploadField
-        currentUrl={artifactDraft.photoUrl ?? ""}
-        label="Document photo"
-        onChange={(value) => setArtifactDraft((current) => ({ ...current, photoUrl: value }))}
-        onUpload={(file) => {
-          const projectId = artifactDraft.projectId || bootstrap.projects[0]?.id;
-          if (!projectId) return Promise.reject(new Error("Select a project before uploading a photo."));
-          return requestPhotoUpload(projectId, file);
-        }}
-      />
+      <FormDetails summary="Summary and photo" defaultOpen={!!(artifactDraft.summary || artifactDraft.photoUrl)}>
+        <label className="field modal-wide">
+          <span style={{ color: "var(--text-title)" }}>Summary</span>
+          <textarea
+            onChange={(milestone) =>
+              setArtifactDraft((current) => ({
+                ...current,
+                summary: milestone.target.value,
+              }))
+            }
+            rows={3}
+            value={artifactDraft.summary}
+          />
+        </label>
+        <PhotoUploadField
+          currentUrl={artifactDraft.photoUrl ?? ""}
+          label="Document photo"
+          onChange={(value) => setArtifactDraft((current) => ({ ...current, photoUrl: value }))}
+          onUpload={(file) => {
+            const projectId = artifactDraft.projectId || bootstrap.projects[0]?.id;
+            if (!projectId) return Promise.reject(new Error("Select a project before uploading a photo."));
+            return requestPhotoUpload(projectId, file);
+          }}
+        />
+      </FormDetails>
       <div className="modal-actions modal-wide">
         {artifactModalMode === "edit" && activeArtifactId ? (
           <button

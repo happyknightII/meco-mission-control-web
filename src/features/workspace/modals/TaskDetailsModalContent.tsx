@@ -21,7 +21,6 @@ interface TaskDetailsModalProps {
   advancedSectionOpen: boolean;
   beforeOverviewContent?: ReactNode;
   beforeFooterContent?: ReactNode;
-  eyebrowLabel?: string;
   footerActions?: ReactNode;
   headerTitle?: ReactNode;
   modalClassName?: string;
@@ -45,7 +44,6 @@ export function TaskDetailsModal({
   advancedSectionOpen,
   beforeOverviewContent,
   beforeFooterContent,
-  eyebrowLabel,
   footerActions,
   headerTitle,
   modalClassName,
@@ -107,7 +105,6 @@ export function TaskDetailsModal({
         <TaskDetailsHeaderSection
           {...sectionProps}
           closeTaskDetailsModal={closeTaskDetailsModal}
-          eyebrowLabel={eyebrowLabel}
           headerTitle={headerTitle}
         />
 

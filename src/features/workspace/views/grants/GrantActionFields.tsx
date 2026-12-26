@@ -23,7 +23,7 @@ export function readGrantCommand(data: FormData, kind: GrantCommand["kind"]): Gr
 export function GrantActionFields({ kind, desk, reports, reportId }: {
   kind: GrantCommand["kind"]; desk: GrantDesk; reports: ReportObligation[]; reportId: string;
 }) {
-  const [awarded, setAwarded] = useState(true);
+  const [outcome, setOutcome] = useState("");
   const [rows, setRows] = useState<string[]>([]);
   const members = desk.members.map(person => <option key={person.id} value={person.id}>{person.name}</option>);
   if (kind === "open") return <>
@@ -41,10 +41,10 @@ export function GrantActionFields({ kind, desk, reports, reportId }: {
     <button className="primary-action">Record eligibility check</button>
   </>;
   if (kind === "decision") return <>
-    <label className="field">Funding decision<select name="outcome" value={awarded ? "awarded" : "declined"} onChange={e => setAwarded(e.target.value === "awarded")}>
-      <option value="awarded">Awarded</option><option value="declined">Declined</option></select></label>
+    <label className="field">Funding decision<select name="outcome" required value={outcome} onChange={e => setOutcome(e.target.value)}>
+      <option value="">Choose a decision</option><option value="awarded">Awarded</option><option value="declined">Declined</option></select></label>
     <label className="field">Decision notice or reference<input name="reference" maxLength={600} required /></label>
-    {awarded && <>
+    {outcome === "awarded" && <>
       <label className="field">Amount awarded (USD)<input name="award" type="number" min=".01" max="100000000" step=".01" required /></label>
       {rows.map(id => <fieldset className="modal-wide" key={id}><legend>Required report</legend><input name="reportId" type="hidden" value={id} />
         <label className="field">Report title<input name={id + "-title"} maxLength={160} required /></label>
@@ -59,7 +59,7 @@ export function GrantActionFields({ kind, desk, reports, reportId }: {
     {kind === "submit" ? <label className="field modal-wide">Frozen outreach evidence<select required name="packetId" defaultValue="">
       <option value="">Choose a snapshot</option>{desk.packets.map(p => <option value={p.id} key={p.id}>{p.title} · {p.from} to {p.through} · {p.activities} activities · {outreachTotalsLabel(p)}</option>)}</select>
       {!desk.packets.length && <span>Freeze an outreach snapshot in this team's season to attach it here.</span>}</label> :
-      <label className="field">Outstanding report<select required name="obligation" defaultValue={reportId}><option value="">Choose a report</option>{reports.map(r => <option key={r.id} value={r.id}>{r.title} · due {r.due}</option>)}</select></label>}
+      <label className="field">Outstanding report<select required name="obligation" defaultValue={reportId || (reports.length === 1 ? reports[0].id : "")}><option value="">Choose a report</option>{reports.map(r => <option key={r.id} value={r.id}>{r.title} · due {r.due}</option>)}</select></label>}
     <label className="field">Submission date<input type="date" name="submitted" max={workspaceUtcDay()} required /></label>
     <label className="field">Submission receipt or reference<input name="reference" maxLength={600} required /></label>
     <button className="primary-action">{kind === "submit" ? "Record application submission" : "Record report submission"}</button>

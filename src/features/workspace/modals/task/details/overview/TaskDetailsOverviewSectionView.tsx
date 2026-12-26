@@ -1,3 +1,4 @@
+import { FormDetails } from "@/features/workspace/shared/FormDetails";
 import { PhotoTextField } from "../../../../shared/media/PhotoTextField";
 import type { TaskDetailsSectionProps } from "../../taskModalTypes";
 import { TaskDetailsOverviewAssignedField } from "./TaskDetailsOverviewAssignedField";
@@ -11,21 +12,21 @@ export function TaskDetailsOverviewSectionView(props: TaskDetailsSectionProps) {
   const {
     activeTask, taskDraft, setTaskDraft,
     canInlineEdit,
-    editingField,
     openTaskEditModal,
-    setEditingField,
   } = props;
   const model = useTaskDetailsOverviewModel(props);
   const fieldProps = {
     canInlineEdit,
-    editingField,
     model,
     openTaskEditModal,
-    setEditingField,
   };
 
   return (
     <>
+      {canInlineEdit && <div className="modal-wide task-main-fields">
+        <TaskDetailsOverviewTargetField {...fieldProps} />
+        <TaskDetailsOverviewPersonField kind="owner" {...fieldProps} />
+      </div>}
       <TaskDetailsOverviewSummaryField activeSummary={activeTask.summary} {...fieldProps} />
       {taskDraft && setTaskDraft ? (
         <details className="modal-wide" key={taskDraft.projectId} open={Boolean(activeTask.checklistItems?.length)}>
@@ -66,13 +67,21 @@ export function TaskDetailsOverviewSectionView(props: TaskDetailsSectionProps) {
           <ol>{activeTask.checklistItems.map((line, index) => <li key={index}>{line}</li>)}</ol>
         </section>
       ) : null}
-      <div className="task-details-section-grid task-details-overview-grid modal-wide">
-        <TaskDetailsOverviewPriorityField {...fieldProps} />
-        <TaskDetailsOverviewTargetField {...fieldProps} />
-        <TaskDetailsOverviewPersonField kind="owner" {...fieldProps} />
-        <TaskDetailsOverviewAssignedField {...fieldProps} />
-        <TaskDetailsOverviewPersonField kind="mentor" {...fieldProps} />
-      </div>
+      {taskDraft && canInlineEdit ? (
+        <FormDetails summary={`Priority · ${taskDraft.priority} · Assigned (${model.selectedAssigneeIds.length}) · Mentor`}>
+          <TaskDetailsOverviewPriorityField {...fieldProps} />
+          <TaskDetailsOverviewAssignedField {...fieldProps} />
+          <TaskDetailsOverviewPersonField kind="mentor" {...fieldProps} />
+        </FormDetails>
+      ) : (
+        <div className="task-details-section-grid task-details-overview-grid modal-wide">
+          <TaskDetailsOverviewPriorityField {...fieldProps} />
+          <TaskDetailsOverviewTargetField {...fieldProps} />
+          <TaskDetailsOverviewPersonField kind="owner" {...fieldProps} />
+          <TaskDetailsOverviewAssignedField {...fieldProps} />
+          <TaskDetailsOverviewPersonField kind="mentor" {...fieldProps} />
+        </div>
+      )}
     </>
   );
 }

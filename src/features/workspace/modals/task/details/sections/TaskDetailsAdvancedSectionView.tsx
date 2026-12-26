@@ -1,7 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { EditableHoverIndicator } from "../../../../shared/table/workspaceTableChrome";
 import { FilterDropdown } from "../../../../shared/filters/FilterDropdown";
-import { IconManufacturing, IconPlus } from "@/components/shared/Icons";
+import { IconPlus } from "@/components/shared/Icons";
 import type { TaskDetailsSectionProps } from "../../taskModalTypes";
 import { TaskDetailReveal } from "../TaskDetailReveal";
 import { TaskDetailsLinkedEntitySection } from "./TaskDetailsLinkedEntitySection";
@@ -91,64 +91,22 @@ export function TaskDetailsAdvancedSectionView(props: TaskDetailsAdvancedSection
     <details
       className="task-details-section-collapse modal-wide"
       open={advancedSectionOpen}
+      onInvalidCapture={event => { event.currentTarget.open = true; }}
       onToggle={(milestone) => setAdvancedSectionOpen(milestone.currentTarget.open)}
     >
       <summary className="task-details-section-title task-details-section-summary">
-        <span>Advanced</span>
+        <span>{canInlineEdit ? (showRobotTargets ? "Start date, mechanisms and parts" : "Start date") : "Advanced"}</span>
       </summary>
       <div className="task-details-section-grid">
-        <label className={`field task-detail-row ${canInlineEdit ? "task-details-inline-edit-left" : ""}`}>
-          <span style={{ color: "var(--text-title)" }}>Discipline</span>
-          {canInlineEdit ? (
-            editingField === "discipline" ? (
-              <FilterDropdown
-                allLabel="Not set"
-                ariaLabel="Set task discipline"
-                buttonInlineEditField="discipline"
-                className="task-queue-filter-menu-submenu"
-                icon={<IconManufacturing />}
-                getOptionToneClassName={model.getDisciplineOptionToneClassName}
-                getSelectedToneClassName={(selection) =>
-                  selection[0]
-                    ? model.getDisciplineOptionToneClassName({ id: selection[0] })
-                    : undefined
-                }
-                singleSelect
-                showAllOption={false}
-                onChange={model.handleDisciplineChange}
-                options={model.availableDisciplines}
-                value={editableTask.workTypeId ? [editableTask.workTypeId] : []}
-              />
-            ) : (
-              <span className="task-detail-inline-edit-shell task-detail-inline-edit-shell-inline task-detail-inline-edit-shell-inline-left">
-                <button
-                  className="task-detail-inline-edit-trigger task-detail-inline-edit-trigger-inline"
-                  data-inline-edit-field="discipline"
-                  onClick={() => setEditingField("discipline")}
-                  type="button"
-                >
-                  <span className={model.disciplinePillClassName} style={model.disciplinePillStyle}>
-                    {model.disciplineText}
-                  </span>
-                </button>
-                <EditableHoverIndicator className="editable-hover-indicator-inline task-detail-inline-edit-indicator" />
-              </span>
-            )
-          ) : (
-            <p className="task-detail-copy" onDoubleClick={openTaskEditModal}>
-              <span className={model.disciplinePillClassName} style={model.disciplinePillStyle}>
-                {model.disciplineText}
-              </span>
-            </p>
-          )}
-        </label>
-        <TaskManufacturingDetailsFields
-          activeTask={activeTask}
-          bootstrap={bootstrap}
-          canEdit={canInlineEdit}
-          setTaskDraft={setTaskDraft}
-          taskDraft={taskDraft}
-        />
+        {!canInlineEdit && <div className="field task-detail-row">
+          <span>Discipline</span>
+          <p className="task-detail-copy" onDoubleClick={openTaskEditModal}>
+            <span className={model.disciplinePillClassName} style={model.disciplinePillStyle}>
+              {model.disciplineText}
+            </span>
+          </p>
+        </div>}
+        {!canInlineEdit && <TaskManufacturingDetailsFields activeTask={activeTask} bootstrap={bootstrap} canEdit={false} />}
         <label className={`field task-detail-row ${canInlineEdit ? "task-details-inline-edit-left" : ""}`}>
           <span style={{ color: "var(--text-title)" }}>Start date</span>
           {canInlineEdit ? (

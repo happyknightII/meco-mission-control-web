@@ -1,3 +1,4 @@
+import { localTodayDate } from "@/lib/dateUtils";
 import { useMemo } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
@@ -17,6 +18,7 @@ type UseMilestonesMilestoneModalStateArgs = MilestoneEditorArgs & {
   bootstrap: BootstrapPayload;
   isAllProjectsView: boolean;
   projectFilter: FilterSelection;
+  selectedDate?: string | null;
 };
 
 export type MilestonesMilestoneModalState = ReturnType<typeof useMilestonesMilestoneModalState>;
@@ -25,13 +27,18 @@ export function useMilestonesMilestoneModalState({
   bootstrap,
   isAllProjectsView,
   projectFilter,
+  selectedDate,
   ...editorArgs
 }: UseMilestonesMilestoneModalStateArgs) {
-  const editor = useMilestoneEditor({
-    ...editorArgs,
-    createProjectIds: isAllProjectsView && projectFilter.length > 0
-      ? projectFilter : editorArgs.scopedProjectIds,
-  });
+  const day = selectedDate || localTodayDate();
+  const scoped = isAllProjectsView && projectFilter.length ? projectFilter : editorArgs.scopedProjectIds;
+  const projects = bootstrap.projects.filter(project => scoped.includes(project.id));
+  const seasons = new Set(projects.map(project => project.seasonId));
+  const matching = bootstrap.seasons.filter(season =>
+    seasons.has(season.id) && season.startDate <= day && day <= season.endDate);
+  const createProjectIds = seasons.size <= 1 ? scoped : matching.length === 1
+    ? projects.filter(project => project.seasonId === matching[0].id).map(project => project.id) : [];
+  const editor = useMilestoneEditor({ ...editorArgs, createProjectIds });
   const { milestoneModalMode, activeMilestoneId } = editor;
   const activeMilestone =
     milestoneModalMode && activeMilestoneId
@@ -62,7 +69,7 @@ export function useMilestonesMilestoneModalState({
 
   return {
     ...editor,
-    openCreateMilestoneModal: () => editor.openCreateMilestoneModalForDay(),
+    openCreateMilestoneModal: () => editor.openCreateMilestoneModalForDay(day),
     activeMilestone,
     activeMilestoneCompleteTasks,
     activeMilestoneTasks,

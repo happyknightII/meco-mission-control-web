@@ -136,10 +136,17 @@ export function EventPackingDialog({ milestone, milestones, onClose, onUnauthori
             {countField(row, "planned", "Planned")}
             {row.packed === 0 && !packedIds.has(row.id) && <button type="button" className="secondary-action" onClick={() => setLines(current => current.filter(line => line.id !== row.id))}>Remove line</button>}
           </> : stage === "Load out" ? <>
-            <p>Planned {row.planned}</p>{countField(row, "packed", "Packed")}
+            {countField(row, "packed", "Packed")}
+            {row.packed === row.planned ? <p>All {row.planned} packed</p> :
+              <button type="button" className="secondary-action" disabled={busy || !Number.isInteger(row.planned) || row.planned < 1}
+                onClick={() => update(row.id, { packed: row.planned })}>Packed all {row.planned}</button>}
           </> : <>
             <p>Packed {row.packed}</p>{countField(row, "returned", "Returned")}{countField(row, "consumed", "Consumed at event")}
-            {!problem && <p>Unaccounted for: {row.packed - row.returned - row.consumed}</p>}
+            {!problem && row.packed > row.returned + row.consumed &&
+              <button type="button" className="secondary-action" disabled={busy}
+                onClick={() => update(row.id, { returned: row.packed - row.consumed })}>
+                Returned remaining {row.packed - row.returned - row.consumed}
+              </button>}
           </>}
         </fieldset>)}
         {stage === "Plan" && lines.length < 500 && <button type="button" className="secondary-action" onClick={() => setLines(current => [...current,

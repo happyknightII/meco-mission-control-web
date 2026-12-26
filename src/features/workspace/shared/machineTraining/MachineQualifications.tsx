@@ -20,14 +20,16 @@ export function MachineQualifications({ memberId, machines }: MachinesProps & { 
           <option value="">Select a tool record</option>
           {machines.map(item => <option key={item.id} value={item.id}>{item.name}{item.location && " · " + item.location}</option>)}
         </select></label>
-        {previous && <p>Current qualification: {levelLabels[previous.level]}</p>}
-        <label className="field">Qualification<select value={level} onChange={event => setLevel(event.target.value as Level)}>
-          {Object.entries(levelLabels).filter(([value]) => value !== "revoked" || previous && previous.level !== "revoked").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select></label>
-        <label className="field">{level === "revoked" ? "Reason for revocation" : "Observed demonstration"}<textarea maxLength={600} value={evidence} onChange={event => setEvidence(event.target.value)} /></label>
-        <button type="button" className="secondary-action" disabled={!machine || !evidence.trim()} onClick={async () => {
-          if (await load({ machineId: machine, previousId: previous?.id ?? null, level, evidence: evidence.trim() })) setEvidence("");
-        }}>{level === "revoked" ? "Sign revocation" : "Sign demonstration"}</button>
+        {machine && <>
+          {previous && <p>Current qualification: {levelLabels[previous.level]}</p>}
+          <label className="field">Qualification<select value={level} onChange={event => setLevel(event.target.value as Level)}>
+            {Object.entries(levelLabels).filter(([value]) => value !== "revoked" || previous && previous.level !== "revoked").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select></label>
+          <label className="field">{level === "revoked" ? "Reason for revocation" : "Observed demonstration"}<textarea maxLength={600} value={evidence} onChange={event => setEvidence(event.target.value)} /></label>
+          <button type="button" className="secondary-action" disabled={!machine || !evidence.trim()} onClick={async () => {
+            if (await load({ machineId: machine, previousId: previous?.id ?? null, level, evidence: evidence.trim() })) setEvidence("");
+          }}>{level === "revoked" ? "Sign revocation" : "Sign demonstration"}</button>
+        </>}
       </fieldset>}
     </>}
     <button className="ghost-button" type="button" disabled={busy} onClick={() => { setEvidence(""); setLevel("exposure"); void load(); }}>Refresh qualifications</button>

@@ -7,7 +7,7 @@ import type { RiskRecord } from "@/types/recordsReporting";
 
 import { filterSelectionMatchesTaskPeople } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { buildRiskViewLookups } from "./riskViewData/riskViewDataLookups";
-import { sanitizeRiskPatch, sanitizeRiskPayload, toRiskPayload } from "./riskViewData/riskViewDataPayload";
+import { riskHeading, sanitizeRiskPatch, sanitizeRiskPayload, toRiskPayload } from "./riskViewData/riskViewDataPayload";
 
 type RiskEditorMode = "detail" | "edit" | "create" | null;
 
@@ -17,6 +17,15 @@ interface UseRisksViewModelArgs {
   onDeleteRisk: (riskId: string) => Promise<void>;
   onCreateRisk: (payload: RiskPayload) => Promise<void>;
   onUpdateRisk: (riskId: string, payload: Partial<RiskPayload>) => Promise<void>;
+}
+
+function newRisk({ projects }: BootstrapPayload): RiskPayload {
+  return {
+    projectId: projects.length === 1 ? projects[0].id : "",
+    title: "", detail: "", category: "other", severity: "medium", status: "open",
+    blocksWork: false, source: { kind: "manual" }, relatedTargets: [],
+    mitigationTaskId: null, ownerGroupId: null, ownerMemberId: null, mitigationDueDate: null,
+  };
 }
 
 export function useRisksViewModel({
@@ -49,21 +58,7 @@ export function useRisksViewModel({
     return buildRiskViewLookups({ bootstrap, scopedTasks });
   }, [activePersonFilter, bootstrap, editing]);
 
-  const [draft, setDraft] = useState<RiskPayload>({
-    projectId: bootstrap.projects[0]?.id ?? "",
-    title: "",
-    detail: "",
-    category: "other",
-    severity: "medium",
-    status: "open",
-    blocksWork: false,
-    source: { kind: "manual" },
-    relatedTargets: [],
-    mitigationTaskId: null,
-    ownerGroupId: null,
-        ownerMemberId: null,
-        mitigationDueDate: null,
-  });
+  const [draft, setDraft] = useState<RiskPayload>(() => newRisk(bootstrap));
   const activeRisk = useMemo(
     () => bootstrap.risks.find((risk) => risk.id === activeRiskId) ?? null,
     [activeRiskId, bootstrap.risks],
@@ -98,9 +93,9 @@ export function useRisksViewModel({
 
   const openCreateEditor = useCallback(() => {
     closeEditor();
-    setDraft({ projectId: bootstrap.projects[0]?.id ?? "", title: "", detail: "", category: "other", severity: "medium", status: "open", blocksWork: false, source: { kind: "manual" }, relatedTargets: [], mitigationTaskId: null, ownerGroupId: null, ownerMemberId: null, mitigationDueDate: null });
+    setDraft(newRisk(bootstrap));
     setEditorMode("create");
-  }, [bootstrap.projects, closeEditor]);
+  }, [bootstrap, closeEditor]);
 
   const beginRiskWrite = useCallback((riskId: string) => {
     const session = writeSession.current;
@@ -118,6 +113,7 @@ export function useRisksViewModel({
     if (session.pending || (editorMode !== "edit" && editorMode !== "create") || (editorMode === "edit" && !activeRiskId)) return;
     const payload = sanitizeRiskPayload(draft);
 
+    if (editorMode === "create" && !payload.title) payload.title = riskHeading(payload.detail);
     if (payload.title.length < 2) {
       setEditorError("Please provide a risk title.");
       return;

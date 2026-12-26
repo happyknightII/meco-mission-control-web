@@ -1,3 +1,5 @@
+import { projectOptions } from "@/lib/projectScope";
+import { FormDetails } from "@/features/workspace/shared/FormDetails";
 import { ModalDialog } from "@/components/ModalDialog";
 import type React from "react";
 
@@ -59,7 +61,7 @@ export function MeetingScheduleModal({
             <h3>Add meeting</h3>
           </div>
         </div>
-        <form className="compact-form roster-inline-form" onSubmit={onSubmit}>
+        <form className="compact-form meeting-fields" onSubmit={onSubmit}>
           {error ? <p className="form-error modal-wide">{error}</p> : null}
           <label className="field modal-wide">
             <span>Title</span>
@@ -99,7 +101,7 @@ export function MeetingScheduleModal({
               value={draft.projectIds[0] ?? ""}
             >
               <option value="">All projects</option>
-              {bootstrap.projects.map((project) => (
+              {projectOptions(bootstrap).map((project) => (
                 <option key={project.id} value={project.id}>
                   {project.name}
                 </option>
@@ -118,7 +120,7 @@ export function MeetingScheduleModal({
               </select>
             </label>
           )}
-          <label className="field">
+          <label className={draft.projectIds.length || bootstrap.seasons.length <= 1 ? "field modal-wide" : "field"}>
             <span>Start date</span>
             <input
               onChange={(event) => {
@@ -148,19 +150,6 @@ export function MeetingScheduleModal({
             />
           </label>
           <label className="field">
-            <span>End date</span>
-            <input
-              onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  endAt: resolveEndDateTime(event.target.value, endTime),
-                }))
-              }
-              type="date"
-              value={endDate}
-            />
-          </label>
-          <label className="field">
             <span>End time</span>
             <input
               onChange={(event) =>
@@ -173,21 +162,47 @@ export function MeetingScheduleModal({
               value={endTime}
             />
           </label>
-          <label className="field modal-wide">
-            <span>Location</span>
-            <input
-              onChange={(event) => setDraft((current) => ({ ...current, location: event.target.value }))}
-              value={draft.location}
-            />
-          </label>
-          <label className="field modal-wide">
-            <span>Description</span>
-            <textarea
-              onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
-              rows={3}
-              value={draft.description}
-            />
-          </label>
+          {startTime && startDate && <div className="modal-wide" role="group" aria-label="Meeting duration">
+            {[60, 90, 120, 180].map(minutes => {
+              const end = new Date(startDate + "T" + startTime + ":00Z");
+              if (!Number.isFinite(end.getTime())) return null;
+              end.setUTCMinutes(end.getUTCMinutes() + minutes);
+              const endAt = end.toISOString().slice(0, 16);
+              return <button className="secondary-action" type="button" key={minutes} aria-pressed={draft.endAt === endAt}
+                onClick={() => setDraft(current => ({ ...current, endAt }))}>{minutes / 60} h</button>;
+            })}
+          </div>}
+          <FormDetails summary={[draft.location || "Location", endDate === startDate ? "end date" : "ends " + endDate, "description"].join(" · ")}
+            defaultOpen={endDate !== startDate || !!draft.description}>
+            <label className="field">
+              <span>Location</span>
+              <input
+                onChange={(event) => setDraft((current) => ({ ...current, location: event.target.value }))}
+                value={draft.location}
+              />
+            </label>
+            <label className="field">
+              <span>End date</span>
+              <input
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    endAt: resolveEndDateTime(event.target.value, endTime),
+                  }))
+                }
+                type="date"
+                value={endDate}
+              />
+            </label>
+            <label className="field modal-wide">
+              <span>Description</span>
+              <textarea
+                onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
+                rows={3}
+                value={draft.description}
+              />
+            </label>
+          </FormDetails>
           <div className="modal-actions modal-wide">
             <button className="secondary-action" onClick={onClose} type="button">
               Cancel

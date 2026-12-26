@@ -1,3 +1,4 @@
+import { FormDetails } from "@/features/workspace/shared/FormDetails";
 import { projectOptions } from "@/lib/projectScope";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -53,6 +54,8 @@ export function MilestonesMilestoneModalFields({
   setMilestoneStartTime,
   setMilestoneDraft,
 }: MilestonesMilestoneModalFieldsProps) {
+  const projects = bootstrap.projects.filter(project => milestoneDraft.projectIds.includes(project.id));
+  const multipleSeasons = new Set(projects.map(project => project.seasonId)).size > 1;
   return (
     <>
       <label className="field modal-wide">
@@ -102,51 +105,52 @@ export function MilestonesMilestoneModalFields({
         />
       </label>
 
-      <label className="field">
-        <span style={LABEL_STYLE}>Start time (optional)</span>
-        <input
-          onChange={(milestone) => setMilestoneStartTime(milestone.target.value)}
-          style={FIELD_STYLE}
-          type="time"
-          value={milestoneStartTime}
-        />
-      </label>
+      <FormDetails summary="Times, end date and description" defaultOpen={!!(milestoneStartTime || milestoneEndDate || milestoneEndTime || milestoneDraft.description)}>
+        <label className="field">
+          <span style={LABEL_STYLE}>Start time (optional)</span>
+          <input
+            onChange={(milestone) => setMilestoneStartTime(milestone.target.value)}
+            style={FIELD_STYLE}
+            type="time"
+            value={milestoneStartTime}
+          />
+        </label>
 
-      <label className="field">
-        <span style={LABEL_STYLE}>End date (optional)</span>
-        <input
-          onChange={(milestone) => setMilestoneEndDate(milestone.target.value)}
-          style={FIELD_STYLE}
-          type="date"
-          value={milestoneEndDate}
-        />
-      </label>
+        <label className="field">
+          <span style={LABEL_STYLE}>End date (optional)</span>
+          <input
+            onChange={(milestone) => setMilestoneEndDate(milestone.target.value)}
+            style={FIELD_STYLE}
+            type="date"
+            value={milestoneEndDate}
+          />
+        </label>
 
-      <label className="field">
-        <span style={LABEL_STYLE}>End time (optional)</span>
-        <input
-          onChange={(milestone) => setMilestoneEndTime(milestone.target.value)}
-          style={FIELD_STYLE}
-          type="time"
-          value={milestoneEndTime}
-        />
-      </label>
+        <label className="field">
+          <span style={LABEL_STYLE}>End time (optional)</span>
+          <input
+            onChange={(milestone) => setMilestoneEndTime(milestone.target.value)}
+            style={FIELD_STYLE}
+            type="time"
+            value={milestoneEndTime}
+          />
+        </label>
 
-      <label className="field modal-wide">
-        <span style={LABEL_STYLE}>Description</span>
-        <textarea
-          onChange={(milestone) =>
-            setMilestoneDraft((current) => ({
-              ...current,
-              description: milestone.target.value,
-            }))
-          }
-          rows={3}
-          style={FIELD_STYLE}
-          value={milestoneDraft.description}
-        />
-      </label>
-
+        <label className="field modal-wide">
+          <span style={LABEL_STYLE}>Description</span>
+          <textarea
+            onChange={(milestone) =>
+              setMilestoneDraft((current) => ({
+                ...current,
+                description: milestone.target.value,
+              }))
+            }
+            rows={3}
+            style={FIELD_STYLE}
+            value={milestoneDraft.description}
+          />
+        </label>
+      </FormDetails>
       <label className="field modal-wide">
         <span style={LABEL_STYLE}>Related projects</span>
         <FilterDropdown allLabel="Select projects" ariaLabel="Related projects" portalMenu compactSummary showAllOption={false}
@@ -155,7 +159,8 @@ export function MilestonesMilestoneModalFields({
           options={projectOptions(bootstrap)}
           value={milestoneDraft.projectIds}
         />
-        {milestoneDraft.projectIds.length ? <small>{milestoneDraft.projectIds.map((id) => bootstrap.projects.find((project) => project.id === id)?.name).filter(Boolean).join(", ")}</small> : null}
+        {projects.length > 0 && <small>{projects.map(project => project.name).join(", ")}</small>}
+        {multipleSeasons && <small role="alert">Choose projects from a single season.</small>}
       </label>
 
       {milestoneError ? (

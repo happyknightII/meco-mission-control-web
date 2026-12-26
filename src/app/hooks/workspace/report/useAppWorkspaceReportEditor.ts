@@ -341,8 +341,6 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
         return;
       }
 
-      const normalizedSummary = model.milestoneReportDraft.summary.trim();
-
       const findings: string[] = Array.from(
         new Set(
           model.milestoneReportFindings
@@ -364,7 +362,7 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
         mentorId: model.milestoneReportDraft.mentorId ?? null,
         practiceComparison: milestone?.type === "practice" ? model.milestoneReportDraft.practiceComparison : undefined,
         result: model.milestoneReportDraft.result,
-        summary: normalizedSummary,
+        summary: model.milestoneReportDraft.summary.trim() || findings[0]?.slice(0, 100) || milestone?.title || "",
         notes: findings.join("\n"),
         createdAt: reportDate,
         participantIds: model.milestoneReportDraft.participantIds ?? [],

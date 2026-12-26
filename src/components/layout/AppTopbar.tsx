@@ -19,6 +19,7 @@ interface AppTopbarProps {
   isSidebarCollapsed: boolean;
   onCreateMilestone: () => void;
   onCreatePart: () => void;
+  onLogWork?: () => void;
   onCreateQaReport?: () => void;
   onCreateTask: () => void;
 }
@@ -29,6 +30,7 @@ export function AppTopbar({
   isSidebarCollapsed,
   onCreateMilestone,
   onCreatePart,
+  onLogWork,
   onCreateQaReport,
   onCreateTask,
 }: AppTopbarProps) {
@@ -78,6 +80,7 @@ export function AppTopbar({
           <WorkspaceTopbarAddMenu
             actions={buildTopbarAddMenuActions(
               makeAddMenuAction("Add task", onCreateTask),
+              ...(onLogWork ? [makeAddMenuAction("Log work", onLogWork)] : []),
               makeAddMenuAction("Add milestone", onCreateMilestone),
               makeAddMenuAction("Add part", onCreatePart),
               ...(onCreateQaReport ? [makeAddMenuAction("Add QA report", onCreateQaReport)] : []),

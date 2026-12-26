@@ -58,6 +58,7 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
       isSidebarCollapsed={c.isSidebarCollapsed || c.isSidebarOverlay}
       onCreateMilestone={handleCreateMilestone}
       onCreatePart={c.openCreatePartDefinitionModal}
+      onLogWork={memberId ? () => c.openCreateWorkLogModal() : undefined}
       onCreateQaReport={canManageTasks ? c.openCreateQaReportModal : undefined}
       onCreateTask={c.openCreateTaskModal}
     />

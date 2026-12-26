@@ -43,14 +43,14 @@ export function MachinePairing({ task, machines, members, taskHref }: MachinesPr
         <label className="field">Machine<select value={machine} onChange={event => { setMachine(event.target.value); setOperator(""); setSupervisor(""); }}>
           <option value="">Select a tool record</option>{machines.map(item => <option key={item.id} value={item.id}>{item.name}{item.location && " · " + item.location}</option>)}
         </select></label>
-        <label className="field">Assigned operator<select value={operator} onChange={event => { setOperator(event.target.value); setSupervisor(""); }}>
+        {operators.length > 0 && <label className="field">Assigned operator<select value={operator} onChange={event => { setOperator(event.target.value); setSupervisor(""); }}>
           {operators.length !== 1 && <option value="">Select an operator</option>}{operators.map(person => <option key={person.id} value={person.id}>{person.name} · {levelLabels[latest.get(person.id)!.level]}</option>)}
-        </select></label>
+        </select></label>}
         {machine && !operators.length && <p>Assign an operator with supervised or independent qualification on this machine.</p>}
-        <label className="field">Qualified supervisor<select value={supervisor} onChange={event => setSupervisor(event.target.value)}>
+        {operator && supervisors.length > 0 && <label className="field">Qualified supervisor<select value={supervisor} onChange={event => setSupervisor(event.target.value)}>
           {(!supervised || supervisors.length !== 1) && <option value="">{operator && !supervised ? "Independent use" : "Select a supervisor"}</option>}
           {supervisors.map(person => <option key={person.id} value={person.id}>{person.name} · {person.role}</option>)}
-        </select></label>
+        </select></label>}
         {operator && <p>For a shop appointment, select a qualified mentor or admin as supervisor.</p>}
         {supervised && !supervisors.length &&
           <p>Assign an independently qualified member to the task as its mentor, owner or assignee to supervise this operator.</p>}

@@ -205,6 +205,12 @@ button.task-calendar-day-details-title:hover {
   grid-column: 2 / -1;
 }
 
+.meeting-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.meeting-fields > .modal-wide { grid-column: 1 / -1; }
+.meeting-fields .field, .meeting-fields input, .meeting-fields select { min-width: 0; max-width: 100%; }
+.meeting-fields [role="group"] { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.meeting-fields [aria-pressed="true"] { border-color: var(--text-accent); color: var(--text-accent); }
+
 .meeting-schedule-modal .form-error {
   color: var(--status-danger-text);
   font-size: 0.78rem;

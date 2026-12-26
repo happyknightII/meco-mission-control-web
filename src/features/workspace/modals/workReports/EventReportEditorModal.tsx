@@ -1,3 +1,4 @@
+import { FormDetails } from "@/features/workspace/shared/FormDetails";
 import { comparisonProblem } from "@/lib/practiceComparison";
 import { emptyComparison, PracticeComparisonFields } from "./PracticeComparisonFields";
 import { ModalDialog } from "@/components/ModalDialog";
@@ -47,9 +48,6 @@ export function MilestoneReportEditorModal({
       >
         <div className="panel-header compact-header task-details-header">
           <div>
-            <p className="eyebrow" style={{ color: "var(--meco-blue)" }}>
-              Milestone report
-            </p>
             <h2 style={{ color: "var(--text-title)" }}>Add milestone report</h2>
           </div>
           <button
@@ -99,6 +97,15 @@ export function MilestoneReportEditorModal({
             ) : null}
           </label>
           <label className="field modal-wide">
+            <span>Findings (one per line)</span>
+            <textarea
+              onChange={(milestone) => setMilestoneReportFindings(milestone.target.value)}
+              placeholder="Add findings from this milestone."
+              rows={4}
+              value={milestoneReportFindings}
+            />
+          </label>
+          <label className="field modal-wide">
             <span>Title</span>
             <input
               onChange={(milestone) =>
@@ -107,6 +114,7 @@ export function MilestoneReportEditorModal({
                   summary: milestone.target.value,
                 }))
               }
+              placeholder={milestoneReportFindings.trim().split(/\r?\n/)[0].trim().slice(0, 100) || selectedMilestone?.title}
               value={milestoneReportDraft.summary}
             />
           </label>
@@ -131,35 +139,28 @@ export function MilestoneReportEditorModal({
               <option value="reviewed">Reviewed</option>
             </select>
           </label>
-          <label className="field modal-wide">
-            <span>Findings (one per line)</span>
-            <textarea
-              onChange={(milestone) => setMilestoneReportFindings(milestone.target.value)}
-              placeholder="Add findings from this milestone."
-              rows={4}
-              value={milestoneReportFindings}
-            />
-          </label>
           {selectedMilestone?.type === "practice" && <>
             <label className="checkbox-field modal-wide"><input type="checkbox" checked={Boolean(milestoneReportDraft.practiceComparison)}
               onChange={e => { const comparison = e.target.checked ? emptyComparison() : undefined; setMilestoneReportDraft(current => ({ ...current, practiceComparison: comparison })); }} />Compare robot configurations</label>
             {milestoneReportDraft.practiceComparison && <PracticeComparisonFields value={milestoneReportDraft.practiceComparison} change={comparison => setMilestoneReportDraft(current => ({ ...current, practiceComparison: comparison }))} />}
           </>}
-          <PhotoUploadField
-            accept="image/*,video/*"
-            currentUrl={milestoneReportDraft.photoUrl ?? ""}
-            label="Milestone report media"
-            onChange={(value) =>
-              setMilestoneReportDraft((current) => ({ ...current, photoUrl: value }))
-            }
-            onUpload={async (file) => {
-              if (!milestoneReportPhotoProjectId) {
-                throw new Error("No project is available for photo upload.");
+          <FormDetails summary="Photo or video" defaultOpen={!!milestoneReportDraft.photoUrl}>
+            <PhotoUploadField
+              accept="image/*,video/*"
+              currentUrl={milestoneReportDraft.photoUrl ?? ""}
+              label="Milestone report media"
+              onChange={(value) =>
+                setMilestoneReportDraft((current) => ({ ...current, photoUrl: value }))
               }
+              onUpload={async (file) => {
+                if (!milestoneReportPhotoProjectId) {
+                  throw new Error("No project is available for photo upload.");
+                }
 
-              return requestPhotoUpload(milestoneReportPhotoProjectId, file);
-            }}
-          />
+                return requestPhotoUpload(milestoneReportPhotoProjectId, file);
+              }}
+            />
+          </FormDetails>
           <WorkReportEditorActions
             disabled={isSavingMilestoneReport || bootstrap.milestones.length === 0 || Boolean(selectedMilestone?.type === "practice" && milestoneReportDraft.practiceComparison && comparisonProblem(milestoneReportDraft.practiceComparison))}
             isSaving={isSavingMilestoneReport}

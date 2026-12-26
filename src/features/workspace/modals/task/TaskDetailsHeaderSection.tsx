@@ -12,7 +12,6 @@ import { IconTasks } from "@/components/shared/Icons";
 
 interface TaskDetailsHeaderSectionProps extends TaskDetailsSectionProps {
   closeTaskDetailsModal: () => void;
-  eyebrowLabel?: string;
   headerTitle?: ReactNode;
 }
 
@@ -62,7 +61,6 @@ export function TaskDetailsHeaderSection({
   activeTask,
   bootstrap,
   closeTaskDetailsModal,
-  eyebrowLabel,
   editingField,
   headerTitle,
   openTaskEditModal,
@@ -107,49 +105,26 @@ export function TaskDetailsHeaderSection({
   const targetMilestoneText = milestoneIds.map(id =>
     targetMilestoneOptions.find(option => option.id === id)?.name,
   ).join(", ") || "No target milestone";
-  const taskTitleText = (taskDraft?.title ?? activeTask.title).trim();
-  const taskTitleDisplay = taskTitleText || "Add task title";
-  const taskTitleClassName = taskTitleText ? undefined : "task-detail-title-empty";
-
   return (
     <div className="panel-header compact-header task-details-header">
       <div>
-        <p className="eyebrow" style={{ color: "var(--meco-blue)" }}>
-          {eyebrowLabel ?? (canInlineEdit ? "Edit Task Details" : "View Task Details")}
-        </p>
+        {!canInlineEdit && <p className="eyebrow" style={{ color: "var(--meco-blue)" }}>View Task Details</p>}
         <div className="task-detail-header-title-row">
           <div className="task-detail-header-title-stack">
             <div className="task-detail-header-title-main">
               {canInlineEdit ? (
-                editingField === "title" ? (
-                  <div className="task-detail-inline-edit-title-shell task-detail-inline-edit-title-shell-editing">
-                    <h2 className={taskTitleClassName}>{taskTitleDisplay}</h2>
-                    <input
-                      aria-label="Task title"
-                      autoFocus
-                      className="task-detail-inline-edit-input task-detail-inline-edit-input-title"
-                      data-inline-edit-field="title"
-                      onBlur={() => setEditingField(null)}
-                      onChange={(milestone) =>
-                        setTaskDraft?.((current) => ({ ...current, title: milestone.target.value }))
-                      }
-                      required
-                      value={taskDraft?.title ?? activeTask.title}
-                    />
-                  </div>
-                ) : (
-                  <div className="task-detail-inline-edit-title-shell">
-                    <h2 className={taskTitleClassName}>{taskTitleDisplay}</h2>
-                    <EditableHoverIndicator className="editable-hover-indicator-inline task-detail-inline-edit-indicator task-detail-inline-edit-indicator-title" />
-                    <button
-                      aria-label="Edit task title"
-                      className="task-detail-inline-edit-hitarea"
-                      data-inline-edit-field="title"
-                      onClick={() => setEditingField("title")}
-                      type="button"
-                    />
-                  </div>
-                )
+                <input
+                  aria-label="Task title"
+                  placeholder="Task title"
+                  autoFocus
+                  data-inline-edit-field="title"
+                  onChange={event => {
+                    const title = event.currentTarget.value;
+                    setTaskDraft?.(current => ({ ...current, title }));
+                  }}
+                  required
+                  value={editableTask.title}
+                />
               ) : (
                 <div onDoubleClick={openTaskEditModal}>
                   {headerTitle ?? <h2 style={{ color: "var(--text-title)" }}>{activeTask.title}</h2>}

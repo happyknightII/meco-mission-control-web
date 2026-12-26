@@ -55,7 +55,7 @@ export function buildEmptyQaReportPayload(
 }
 
 export function buildEmptyTestResultPayload(bootstrap: BootstrapPayload): TestResultPayload {
-  const milestone = bootstrap.milestones[0] ?? null;
+  const milestone = bootstrap.milestones.length === 1 ? bootstrap.milestones[0] : null;
   return {
     ...buildEmptyReportBase(bootstrap),
     reportType: "practice",

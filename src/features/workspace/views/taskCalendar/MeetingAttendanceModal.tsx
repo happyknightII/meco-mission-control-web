@@ -53,8 +53,11 @@ export function MeetingAttendanceModal({ meeting, bootstrap, reload, onClose, on
 }) {
   const [date] = useState(() => attendanceDay(meeting, bootstrap));
   const [defaultHours, setDefaultHours] = useState(() => meetingHours(meeting, date ?? ""));
+  const [query, setQuery] = useState("");
   const [edits, setEdits] = useState(new Map<string, Edit>());
   const { rows, entries, unavailable } = attendanceBatch(bootstrap, meeting.seasonId, date ?? "", defaultHours, edits);
+  const filter = query.trim().toLowerCase();
+  const visible = rows.filter(row => row.selected || row.name.toLowerCase().includes(filter));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -125,7 +128,13 @@ export function MeetingAttendanceModal({ meeting, bootstrap, reload, onClose, on
             <button key={id} className="secondary-action modal-wide" type="button" disabled={saving || saved}
               onClick={() => edit(id)}>Remove unavailable attendee · {member.name}</button>
           ))}
-          {rows.map(row => (
+          {rows.length > 5 && <label className="field modal-wide">Find attendees
+            <input type="search" placeholder="Search roster" value={query}
+              onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }}
+              onChange={event => setQuery(event.target.value)} />
+          </label>}
+          {rows.length > 0 && !visible.length && <p>No matching attendees.</p>}
+          {visible.map(row => (
             <div className="meeting-attendance-row modal-wide" key={row.memberId}>
               <label className="meeting-attendance-member">
                 <input type="checkbox" checked={row.selected} disabled={saving || saved || (row.duplicate && !row.selected)}

@@ -114,7 +114,7 @@ export function useTaskEditor({ canApplyTaskDelta, bootstrap, scopedBootstrap, s
   const isRobotManufacturing = taskModalMode && robotManufacturingProject(bootstrap, taskDraft);
   let manufacturingError: string | null = null;
   if (isRobotManufacturing && !taskDraft.manufacturingDetails) {
-    manufacturingError = "Open Advanced and add manufacturing details before saving this task.";
+    manufacturingError = "Add manufacturing details before saving this task.";
   } else if (taskModalMode && !isRobotManufacturing && taskDraft.manufacturingDetails) {
     manufacturingError = "Choose the Manufacturing work type in a robot project to save these manufacturing details.";
   }

@@ -31,10 +31,11 @@ export function SponsorActionForm({ desk, projectId, record, commitmentId, actio
     {(action === "open" || action === "renew") && <>
       {action === "renew" && <label className="field">Renewal project<select value={destination} onChange={e => setDestination(e.target.value)}>
         {desk.targets.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
-      <label className="field">Agreement or term<input name="agreement" required maxLength={160} /></label>
+      <label className="field">Agreement or term<input name="agreement" defaultValue={action === "renew" ? record?.period.agreement : ""} required maxLength={160} /></label>
       <label className="field">Renewal date<input name="renewal" type="date" required /></label>
     </>}
-    {(action === "open" || action === "handoff" || action === "renew") && <label className="field">Responsible lead<select name="lead" key={destination} required defaultValue="">
+    {(action === "open" || action === "handoff" || action === "renew") && <label className="field">Responsible lead<select name="lead" key={destination} required
+      defaultValue={action === "renew" && members.some(member => member.id === record?.owner.id) ? record?.owner.id : ""}>
       <option value="">Choose a team member</option>{members.filter(m => action !== "handoff" || m.id !== record?.owner.id).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
     </select></label>}
     {action === "promise" && <>

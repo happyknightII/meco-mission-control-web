@@ -1,3 +1,5 @@
+import { FormDetails } from "@/features/workspace/shared/FormDetails";
+import { isMemberActiveInSeason } from "@/lib/appUtils/common";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -41,6 +43,8 @@ export function SubsystemEditorModalFields({
   setSubsystemDraft,
   subsystemState,
 }: SubsystemEditorModalFieldsProps) {
+  const season = bootstrap.projects.find(project => project.id === subsystemDraft.projectId)?.seasonId;
+  const eligible = bootstrap.members.filter(member => season && isMemberActiveInSeason(member, season));
   return (
     <>
       <label className="field modal-wide">
@@ -73,18 +77,6 @@ export function SubsystemEditorModalFields({
           value={subsystemDraft.description}
         />
       </label>
-
-      <WorkspaceColorField
-        label="Subsystem color"
-        onChange={(color) =>
-          setSubsystemDraft((current) => ({
-            ...current,
-            color,
-          }))
-        }
-        seed={`${subsystemDraft.projectId}:${subsystemDraft.name}:subsystem`}
-        value={subsystemDraft.color}
-      />
 
       {subsystemModalMode === "edit" ? (
         <label className="field">
@@ -153,7 +145,7 @@ export function SubsystemEditorModalFields({
           value={subsystemDraft.responsibleEngineerId ?? ""}
         >
           <option value="">Unassigned</option>
-          {bootstrap.members.map((member) => (
+          {eligible.map((member) => (
             <option key={member.id} value={member.id}>
               {member.name}
             </option>
@@ -166,24 +158,38 @@ export function SubsystemEditorModalFields({
         <FilterDropdown allLabel="Select mentors" ariaLabel="Mentors" portalMenu compactSummary showAllOption={false}
           buttonContent={<span>{subsystemDraft.mentorIds.length ? `Mentors (${subsystemDraft.mentorIds.length})` : "Select mentors"}</span>}
           onChange={(selection) => setSubsystemDraft((current) => ({ ...current, mentorIds: selection }))}
-          options={bootstrap.members.filter((member) => member.role === "mentor" || member.role === "admin").map((member) => ({ id: member.id, name: member.name }))}
+          options={eligible.filter(member => member.role === "mentor").map((member) => ({ id: member.id, name: member.name }))}
           value={subsystemDraft.mentorIds}
         />
         {subsystemDraft.mentorIds.length ? <small>{subsystemDraft.mentorIds.map((id) => bootstrap.members.find((member) => member.id === id)?.name).filter(Boolean).join(", ")}</small> : null}
       </div>
 
-      <PhotoUploadField
-        currentUrl={subsystemDraft.photoUrl}
-        label="Subsystem photo"
-        onChange={(value) => setSubsystemDraft((current) => ({ ...current, photoUrl: value }))}
-        onUpload={async (file) => {
-          if (!subsystemState.subsystemPhotoProjectId) {
-            throw new Error("No project is available for photo upload.");
+      <FormDetails summary="Color and photo">
+        <WorkspaceColorField
+          label="Subsystem color"
+          onChange={(color) =>
+            setSubsystemDraft((current) => ({
+              ...current,
+              color,
+            }))
           }
+          seed={`${subsystemDraft.projectId}:${subsystemDraft.name}:subsystem`}
+          value={subsystemDraft.color}
+        />
 
-          return requestPhotoUpload(subsystemState.subsystemPhotoProjectId, file);
-        }}
-      />
+        <PhotoUploadField
+          currentUrl={subsystemDraft.photoUrl}
+          label="Subsystem photo"
+          onChange={(value) => setSubsystemDraft((current) => ({ ...current, photoUrl: value }))}
+          onUpload={async (file) => {
+            if (!subsystemState.subsystemPhotoProjectId) {
+              throw new Error("No project is available for photo upload.");
+            }
+
+            return requestPhotoUpload(subsystemState.subsystemPhotoProjectId, file);
+          }}
+        />
+      </FormDetails>
     </>
   );
 }

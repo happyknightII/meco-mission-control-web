@@ -153,7 +153,8 @@ export const ScheduleAgendaPanel = forwardRef<ScheduleAgendaHandle, ScheduleAgen
     onDeleteTimelineMilestone,
     onSaveTimelineMilestone,
     projectFilter: [],
-    scopedProjectIds: scopedProjectIds,
+    selectedDate,
+    scopedProjectIds,
   });
   const milestoneModalActions = useRef(milestoneModalState);
   useEffect(() => { milestoneModalActions.current = milestoneModalState; });

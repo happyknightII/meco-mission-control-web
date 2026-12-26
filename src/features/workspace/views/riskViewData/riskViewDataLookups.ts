@@ -1,3 +1,4 @@
+import { projectOptions } from "@/lib/projectScope";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { DomainReference } from "@/types/common";
 import type { SelectOption } from "./riskViewDataPayload";
@@ -25,7 +26,7 @@ export function buildRiskViewLookups({ bootstrap, scopedTasks }: BuildRiskViewLo
   }
   const byName = (record: { name: string }) => record.name;
   const byTitle = (record: { title: string }) => record.title;
-  addTargets("project", bootstrap.projects, byName);
+  addTargets("project", projectOptions(bootstrap), byName);
   addTargets("task", bootstrap.tasks, byTitle);
   addTargets("subsystem", bootstrap.subsystems, byName);
   addTargets("mechanism", bootstrap.mechanisms, byName);

@@ -1,3 +1,4 @@
+import { FormDetails } from "@/features/workspace/shared/FormDetails";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -128,6 +129,7 @@ export function MechanismEditorModal({
               description: milestone.target.value,
             }))
           }
+          minLength={3}
           required
           rows={3}
           style={fieldStyle}
@@ -135,35 +137,36 @@ export function MechanismEditorModal({
         />
       </label>
 
-      <label className="field modal-wide">
-        <span style={labelStyle}>Google Sheets link</span>
-        <input
-          onChange={(milestone) =>
-            setMechanismDraft((current) => ({
-              ...current,
-              googleSheetsUrl: milestone.target.value,
-            }))
-          }
-          placeholder="https://docs.google.com/spreadsheets/..."
-          style={fieldStyle}
-          type="url"
-          value={mechanismDraft.googleSheetsUrl}
+      <FormDetails summary="Spreadsheet and photo" defaultOpen={!!(mechanismDraft.googleSheetsUrl || mechanismDraft.photoUrl)}>
+        <label className="field modal-wide">
+          <span style={labelStyle}>Google Sheets link</span>
+          <input
+            onChange={(milestone) =>
+              setMechanismDraft((current) => ({
+                ...current,
+                googleSheetsUrl: milestone.target.value,
+              }))
+            }
+            placeholder="https://docs.google.com/spreadsheets/..."
+            style={fieldStyle}
+            type="url"
+            value={mechanismDraft.googleSheetsUrl}
+          />
+        </label>
+
+        <PhotoUploadField
+          currentUrl={mechanismDraft.photoUrl}
+          label="Mechanism photo"
+          onChange={(value) => setMechanismDraft((current) => ({ ...current, photoUrl: value }))}
+          onUpload={async (file) => {
+            if (!mechanismPhotoProjectId) {
+              throw new Error("No project is available for photo upload.");
+            }
+
+            return requestPhotoUpload(mechanismPhotoProjectId, file);
+          }}
         />
-      </label>
-
-      <PhotoUploadField
-        currentUrl={mechanismDraft.photoUrl}
-        label="Mechanism photo"
-        onChange={(value) => setMechanismDraft((current) => ({ ...current, photoUrl: value }))}
-        onUpload={async (file) => {
-          if (!mechanismPhotoProjectId) {
-            throw new Error("No project is available for photo upload.");
-          }
-
-          return requestPhotoUpload(mechanismPhotoProjectId, file);
-        }}
-      />
-
+      </FormDetails>
       <div className="modal-actions modal-wide">
         {mechanismModalMode === "edit" && activeMechanismId ? (
           <button

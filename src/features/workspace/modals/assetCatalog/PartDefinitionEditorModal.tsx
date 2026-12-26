@@ -1,3 +1,4 @@
+import { FormDetails } from "@/features/workspace/shared/FormDetails";
 import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 import { RevisionDispositions, useRevisionSheet } from "./RevisionDispositions";
 import { EditorModalShell } from "@/features/workspace/modals/EditorModalShell";
@@ -24,13 +25,6 @@ interface PartDefinitionEditorModalProps {
 
 const fieldInputMonoStyle = {
   fontFamily: "var(--font-mono)",
-} as const;
-
-const checkboxLabelStyle = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "0.5rem",
-  color: "var(--text-title)",
 } as const;
 
 export function PartDefinitionEditorModal(props: PartDefinitionEditorModalProps) {
@@ -146,102 +140,93 @@ function PartEditor({
           value={partDefinitionDraft.type}
         />
       </label>
-      <div className="field">
-        <span style={{ color: "var(--text-title)" }}>Part type</span>
-        <div>
-          <label style={checkboxLabelStyle}>
-            <input
-              checked={partDefinitionDraft.isHardware}
-              onChange={(milestone) =>
-                setPartDefinitionDraft((current) => ({
-                  ...current,
-                  isHardware: milestone.target.checked,
-                }))
-              }
-              type="checkbox"
-            />
-            Hardware part
-          </label>
-        </div>
-      </div>
-      <label className="field modal-wide">
-        <span style={{ color: "var(--text-title)" }}>Default material</span>
-        <select
-          onChange={(milestone) =>
-            setPartDefinitionDraft((current) => ({
-              ...current,
-              materialId: milestone.target.value || null,
-            }))
-          }
-          value={partDefinitionDraft.materialId ?? ""}
-        >
-          <option value="">No material</option>
-          {bootstrap.materials.filter((material) => material.category !== "tool").map((material) => (
-            <option key={material.id} value={material.id}>
-              {material.name}
-            </option>
-          ))}
-        </select>
+      <label className="checkbox-field">
+        <input type="checkbox" checked={partDefinitionDraft.isHardware}
+          onChange={event => setPartDefinitionDraft(current => ({ ...current, isHardware: event.target.checked }))} />
+        Hardware part
       </label>
-      <div className="field modal-wide">
-        <span style={{ color: "var(--text-title)" }}>Vendor part numbers</span>
-        {Object.entries(partDefinitionDraft.vendorPartNumbers ?? {}).map(([vendorId, value]) => (
-          <label className="field" key={vendorId}>
-            <span>{bootstrap.vendors.find((vendor) => vendor.id === vendorId)?.name ?? vendorId}</span>
-            <input
-              onChange={(event) => setPartDefinitionDraft((current) => ({
+      <FormDetails summary="Material and vendor part numbers" defaultOpen={Boolean(original?.materialId || Object.keys(original?.vendorPartNumbers ?? {}).length)}>
+        <label className="field modal-wide">
+          <span style={{ color: "var(--text-title)" }}>Default material</span>
+          <select
+            onChange={(milestone) =>
+              setPartDefinitionDraft((current) => ({
                 ...current,
-                vendorPartNumbers: { ...current.vendorPartNumbers, [vendorId]: event.target.value },
-              }))}
-              value={value}
-            />
-          </label>
-        ))}
-        <select
-          aria-label="Add vendor part number"
-          onChange={(event) => {
-            const vendorId = event.target.value;
-            if (vendorId) setPartDefinitionDraft((current) => ({
-              ...current,
-              vendorPartNumbers: { ...current.vendorPartNumbers, [vendorId]: "" },
-            }));
-          }}
-          value=""
-        >
-          <option value="">Add vendor part number…</option>
-          {bootstrap.vendors.filter((vendor) => !(vendor.id in (partDefinitionDraft.vendorPartNumbers ?? {}))).map((vendor) => (
-            <option key={vendor.id} value={vendor.id}>{vendor.name}</option>
+                materialId: milestone.target.value || null,
+              }))
+            }
+            value={partDefinitionDraft.materialId ?? ""}
+          >
+            <option value="">No material</option>
+            {bootstrap.materials.filter((material) => material.category !== "tool").map((material) => (
+              <option key={material.id} value={material.id}>
+                {material.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="field modal-wide">
+          <span style={{ color: "var(--text-title)" }}>Vendor part numbers</span>
+          {Object.entries(partDefinitionDraft.vendorPartNumbers ?? {}).map(([vendorId, value]) => (
+            <label className="field" key={vendorId}>
+              <span>{bootstrap.vendors.find((vendor) => vendor.id === vendorId)?.name ?? vendorId}</span>
+              <input
+                onChange={(event) => setPartDefinitionDraft((current) => ({
+                  ...current,
+                  vendorPartNumbers: { ...current.vendorPartNumbers, [vendorId]: event.target.value },
+                }))}
+                value={value}
+              />
+            </label>
           ))}
-        </select>
-      </div>
-      <label className="field modal-wide">
-        <span style={{ color: "var(--text-title)" }}>Description</span>
-        <textarea
-          onChange={(milestone) =>
-            setPartDefinitionDraft((current) => ({
-              ...current,
-              description: milestone.target.value,
-            }))
+          <select
+            aria-label="Add vendor part number"
+            onChange={(event) => {
+              const vendorId = event.target.value;
+              if (vendorId) setPartDefinitionDraft((current) => ({
+                ...current,
+                vendorPartNumbers: { ...current.vendorPartNumbers, [vendorId]: "" },
+              }));
+            }}
+            value=""
+          >
+            <option value="">Add vendor part number…</option>
+            {bootstrap.vendors.filter((vendor) => !(vendor.id in (partDefinitionDraft.vendorPartNumbers ?? {}))).map((vendor) => (
+              <option key={vendor.id} value={vendor.id}>{vendor.name}</option>
+            ))}
+          </select>
+        </div>
+      </FormDetails>
+      <FormDetails summary="Description and photo" defaultOpen={Boolean(original?.description || original?.photoUrl)}>
+        <label className="field modal-wide">
+          <span style={{ color: "var(--text-title)" }}>Description</span>
+          <textarea
+            onChange={(milestone) =>
+              setPartDefinitionDraft((current) => ({
+                ...current,
+                description: milestone.target.value,
+              }))
+            }
+            rows={3}
+            value={partDefinitionDraft.description}
+          />
+        </label>
+        <PhotoUploadField
+          currentUrl={partDefinitionDraft.photoUrl}
+          label="Part photo"
+          onChange={(value) =>
+            setPartDefinitionDraft((current) => ({ ...current, photoUrl: value }))
           }
-          rows={3}
-          value={partDefinitionDraft.description}
-        />
-      </label>
-      {activePartDefinitionId && partDefinitionModalMode === "edit" && <RevisionDispositions key={activePartDefinitionId} sheet={sheet} />}
-      <PhotoUploadField
-        currentUrl={partDefinitionDraft.photoUrl}
-        label="Part photo"
-        onChange={(value) =>
-          setPartDefinitionDraft((current) => ({ ...current, photoUrl: value }))
-        }
-        onUpload={async (file) => {
-          if (!partDefinitionPhotoProjectId) {
-            throw new Error("No project is available for photo upload.");
-          }
+          onUpload={async (file) => {
+            if (!partDefinitionPhotoProjectId) {
+              throw new Error("No project is available for photo upload.");
+            }
 
-          return requestPhotoUpload(partDefinitionPhotoProjectId, file);
-        }}
-      />
+            return requestPhotoUpload(partDefinitionPhotoProjectId, file);
+          }}
+        />
+      </FormDetails>
+      {activePartDefinitionId && partDefinitionModalMode === "edit" && <RevisionDispositions key={activePartDefinitionId} sheet={sheet} />}
       <div className="modal-actions modal-wide">
         {partDefinitionModalMode === "edit" && activePartDefinitionId ? (
           <button

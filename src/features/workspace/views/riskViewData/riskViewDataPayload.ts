@@ -15,6 +15,10 @@ export function toRiskPayload(risk: RiskRecord): RiskPayload {
   };
 }
 
+export function riskHeading(detail: string) {
+  return Array.from(detail.trim().split(/\r?\n/, 1)[0]).slice(0, 100).join("");
+}
+
 export function sanitizeRiskPayload(payload: RiskPayload): RiskPayload {
   return sanitizeRiskPatch(payload) as RiskPayload;
 }

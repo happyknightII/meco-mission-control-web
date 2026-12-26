@@ -77,6 +77,7 @@ export function OutreachEvidenceDialog({ milestones, projectId, onClose, onUnaut
   function close() { if (mayDiscard()) onClose(); }
 
   const rows = register?.evidence.filter(row => row.date >= from && (!through || row.date <= through)) ?? [];
+  const snapshotTitle = title.trim() || (from && through ? "Outreach · " + from + " to " + through : "");
   const summary = mode === "activity" && current && !activityDirty ? activitySummary(current)
     : mode === "freeze" && rows.length ? [
       "Live outreach summary · " + (from || "Start") + " through " + (through || "latest"),
@@ -98,10 +99,10 @@ export function OutreachEvidenceDialog({ milestones, projectId, onClose, onUnaut
         setCopyNotice("Activity saved.");
       } else {
         const revisions = Object.fromEntries(rows.map(row => [row.id, row.revision]));
-        const key = JSON.stringify([title, from, through, revisions]);
+        const key = JSON.stringify([snapshotTitle, from, through, revisions]);
         if (packetRequest.current.key !== key) packetRequest.current = { key, id: newLocalId() };
         setRegister(await requestItem<OutreachRegister, object>(path + "/packets", "POST",
-          { id: packetRequest.current.id, title, from, through, revisions }, onUnauthorized));
+          { id: packetRequest.current.id, title: snapshotTitle, from, through, revisions }, onUnauthorized));
         packetRequest.current = { key: "", id: "" };
         setTitle(""); setFrom(""); setThrough("");
         setMode("archive");
@@ -151,6 +152,12 @@ export function OutreachEvidenceDialog({ milestones, projectId, onClose, onUnaut
           </>}
         </>}
         {mode === "freeze" && <>
+          {!!register?.evidence.length && <button className="secondary-action modal-wide" type="button" disabled={busy} onClick={() => {
+            const dates = register.evidence.map(row => row.date).sort();
+            setFrom(dates[0]);
+            setThrough(dates[dates.length - 1]);
+            setCopyNotice("");
+          }}>Use all recorded dates</button>}
           <label className="field">Period starts<input disabled={busy} required type="date" value={from} onChange={e => { setFrom(e.target.value); setCopyNotice(""); }} /></label>
           <label className="field">Period ends<input disabled={busy} required min={from} type="date" value={through} onChange={e => { setThrough(e.target.value); setCopyNotice(""); }} /></label>
           {!rows.length && <p className="modal-wide">No saved activities in this period.</p>}
@@ -164,7 +171,7 @@ export function OutreachEvidenceDialog({ milestones, projectId, onClose, onUnaut
           <span role="status">{copyNotice}</span>
         </div>}
         {mode === "freeze" && <>
-          <label className="field modal-wide">Snapshot title<input disabled={busy} required maxLength={160} value={title} onChange={e => setTitle(e.target.value)} /></label>
+          <label className="field modal-wide">Snapshot title<input disabled={busy} placeholder={snapshotTitle} maxLength={160} value={title} onChange={e => setTitle(e.target.value)} /></label>
           <button className="primary-action" disabled={busy || !rows.length}>Freeze award snapshot</button>
         </>}
         {mode === "archive" && (!register.packets.length ? <p>No frozen snapshots in this project.</p> : register.packets.map(packet =>

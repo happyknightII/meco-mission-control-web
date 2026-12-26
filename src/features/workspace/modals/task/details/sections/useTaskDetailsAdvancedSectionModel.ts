@@ -1,9 +1,7 @@
-import { applyTaskSelection } from "../../applyTaskSelection";
 import type { ChangeEvent, CSSProperties, Dispatch, SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
-import { getWorkspaceFilterToneClassName } from "@/features/workspace/shared/filters/workspaceFilterTone";
 import { getTaskDisciplineColor } from "@/features/workspace/shared/task/taskDisciplineColors";
 import { getTaskPartInstanceLabel } from "../../../../shared/task/taskTargeting";
 import { normalizeTaskTargetPayload } from "@/lib/appUtils/taskTargets/normalization";
@@ -50,8 +48,6 @@ export function useTaskDetailsAdvancedSectionModel({
   const disciplinePillStyle = {
     "--task-detail-pill-accent": disciplineAccentColor ?? undefined,
   } as CSSProperties;
-  const getDisciplineOptionToneClassName = (option: { id: string }) =>
-    getWorkspaceFilterToneClassName(option.id);
   const disciplinePillClassName = "pill task-detail-discipline-pill";
   const mechanismRows = editableTask.mechanismIds.flatMap(id => {
     const mechanism = mechanismsById[id];
@@ -61,13 +57,6 @@ export function useTaskDetailsAdvancedSectionModel({
     const part = partInstancesById[id];
     return part ? [{ id, label: getPartInstanceLabel(part) }] : [];
   });
-  const handleDisciplineChange = (selection: string[]) => {
-    const workTypeId = selection[0];
-    if (!taskDraft || !setTaskDraft || !workTypeId) return;
-    applyTaskSelection(bootstrap, { ...taskDraft, workTypeId }, setTaskDraft);
-    setEditingField(null);
-  };
-
   const handleStartDateChange = (milestone: ChangeEvent<HTMLInputElement>) => {
     setTaskDraft?.((current) => ({ ...current, startDate: milestone.target.value }));
     setEditingField(null);
@@ -90,13 +79,10 @@ export function useTaskDetailsAdvancedSectionModel({
   }
 
   return {
-    availableDisciplines,
     disciplinePillClassName,
     disciplinePillStyle,
     disciplineText,
     editableTask,
-    getDisciplineOptionToneClassName,
-    handleDisciplineChange,
     handleStartDateChange,
     mechanisms: linkedTargets("mechanismIds"),
     parts: linkedTargets("partInstanceIds"),

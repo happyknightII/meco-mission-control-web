@@ -1,3 +1,5 @@
+import { TaskManufacturingDetailsFields } from "./task/details/sections/TaskManufacturingDetailsFields";
+import { FormDetails } from "@/features/workspace/shared/FormDetails";
 import { LocalDraft } from "../shared/LocalDraft";
 import { taskCreationProblem } from "@/lib/appUtils/taskTargets/commands";
 import { useCallback, useLayoutEffect, useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
@@ -159,20 +161,26 @@ export function TaskEditorModal(props: TaskEditorModalProps) {
           bootstrap={bootstrap}
           closeTaskDetailsModal={isCreateTaskModal ? closeWhenIdle : handleTaskEditClosed}
           advancedSectionOpen={advancedSectionOpen}
-          beforeOverviewContent={isCreateTaskModal ? (
-            <>
-              <TaskEditorCreateProjectSection
-                bootstrap={bootstrap}
-                setTaskDraft={updateDraftWhenIdle}
-                taskDraft={taskDraft}
-              />
+          beforeOverviewContent={<>
+            <TaskEditorCreateProjectSection
+              creating={isCreateTaskModal}
+              bootstrap={bootstrap}
+              setTaskDraft={updateDraftWhenIdle}
+              taskDraft={taskDraft}
+            />
+            <TaskManufacturingDetailsFields activeTask={taskRecord} bootstrap={bootstrap}
+              canEdit taskDraft={taskDraft} setTaskDraft={updateDraftWhenIdle} />
+            {isCreateTaskModal && (
               <LocalDraft kind="task" key={"draft-" + taskDraft.projectId}
                 text={[taskDraft.title, taskDraft.summary].map(value => value.trim()).filter(Boolean).join("\n")}
                 onUse={proposal => updateDraftWhenIdle(current =>
                   current.title === taskDraft.title && current.summary === taskDraft.summary && current.projectId === taskDraft.projectId
                     ? { ...current, ...proposal } : current)} />
-              <details className="modal-wide">
-                <summary>Optional task details</summary>
+            )}
+          </>}
+          beforeFooterContent={<>
+            {isCreateTaskModal && (<>
+              <FormDetails summary={taskDraft.photoUrl ? "Task photo attached" : "Task photo"}>
                 <PhotoUploadField
                   key={taskDraft.projectId}
                   label="Task photo"
@@ -184,12 +192,9 @@ export function TaskEditorModal(props: TaskEditorModalProps) {
                     return requestPhotoUpload(projectId, file);
                   }}
                 />
-              </details>
-            </>
-          ) : undefined}
-          beforeFooterContent={<>
-            {isCreateTaskModal && (<>
+              </FormDetails>
               <TaskEditorCreateMetadataSection
+                bootstrap={bootstrap}
                 setTaskDraft={updateDraftWhenIdle}
                 taskDraft={taskDraft}
               />
@@ -197,7 +202,7 @@ export function TaskEditorModal(props: TaskEditorModalProps) {
             </>)}
             {taskSaveError && <p className="modal-wide" role="alert">{taskSaveError}</p>}
           </>}
-          eyebrowLabel={isCreateTaskModal ? "Create Task Details" : undefined}
+          headerTitle={isCreateTaskModal ? "Create task" : "Edit task"}
           footerActions={
             <TaskEditorFooterActions
               canSubmit={!isBusy && !createProblem}

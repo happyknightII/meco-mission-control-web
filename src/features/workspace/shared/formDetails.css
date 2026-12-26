@@ -1,0 +1,6 @@
+.form-details { min-width: 0; overflow-wrap: anywhere; }
+.form-details > summary { cursor: pointer; padding-block: 0.6rem; color: var(--text-title); }
+.form-details > .modal-form { padding-block: 0.25rem; }
+@media (max-width: 600px) {
+  .form-details > .modal-form { grid-template-columns: minmax(0, 1fr); }
+}

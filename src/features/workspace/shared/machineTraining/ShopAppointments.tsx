@@ -67,21 +67,25 @@ export function ShopAppointments({ taskId, taskHref, pairingRevision }: { pairin
         <legend>{data.pairing.machineName} · {data.pairing.operatorName} with {data.pairing.supervisorName}</legend>
         <label className="field">Start ({Intl.DateTimeFormat().resolvedOptions().timeZone})<input type="datetime-local" value={start} onChange={e => setStart(e.target.value)} /></label>
         <label className="field">End<input type="datetime-local" value={end} onChange={e => setEnd(e.target.value)} /></label>
-        <label className="field">Find uninterrupted time within this window (minutes including setup)
-          <input type="number" min="1" step="1" value={duration} onChange={e => { setNow(Date.now()); setDuration(e.target.value); }} />
-        </label>
-        {duration && <div className="modal-wide" role="status">
-          {!opening ? "Enter a future time window and whole minutes." : <>
-            {opening.conflicts.length > 0 && <p>Conflicting bookings · {opening.conflicts.map((slot, index) => (
-              <Fragment key={slot.id}>{index > 0 && ", "}{taskTitle(slot)}</Fragment>
-            ))}</p>}
-            {opening.fits ? <button type="button" className="secondary-action" onClick={() => {
-              setStart(localMinute(opening.start)); setEnd(localMinute(opening.end)); setDuration("");
-            }}>Use {when(new Date(opening.start).toISOString())} – {when(new Date(opening.end).toISOString())}</button>
-              : "No continuous opening fits. Try another window."}
-          </>}
-          <p>Checks booked time only. Confirm attendance, stock and prerequisites before booking.</p>
-        </div>}
+        <details className="modal-wide" onInvalidCapture={event => { event.currentTarget.open = true; }}>
+          <summary>Find an opening{duration && ` · ${duration} min`}</summary>
+          <label className="field">Minutes including setup
+            <input type="number" min="1" step="1" value={duration} onChange={e => { setNow(Date.now()); setDuration(e.target.value); }} />
+          </label>
+          {duration && <div className="modal-wide" role="status">
+            {!opening ? "Enter a future time window and whole minutes." : <>
+              {opening.conflicts.length > 0 && <p>Conflicting bookings · {opening.conflicts.map((slot, index) => (
+                <Fragment key={slot.id}>{index > 0 && ", "}{taskTitle(slot)}</Fragment>
+              ))}</p>}
+              {opening.fits ? <button type="button" className="secondary-action" onClick={() => {
+                setStart(localMinute(opening.start)); setEnd(localMinute(opening.end)); setDuration("");
+              }}>Use {when(new Date(opening.start).toISOString())} – {when(new Date(opening.end).toISOString())}</button>
+                : "No continuous opening fits. Try another window."}
+            </>}
+            <p>Checks booked time only. Confirm attendance, stock and prerequisites before booking.</p>
+          </div>}
+        </details>
+        {duration && <button className="ghost-button" type="button" onClick={() => setDuration("")}>Use exact start and end</button>}
         <button className="secondary-action" type="button" disabled={!valid || Boolean(duration)} onClick={async () => {
           if (await load({ kind: "book", pairingId: data.pairing!.id, start: new Date(startMs).toISOString(), end: new Date(endMs).toISOString() })) reset();
         }}>Book machine and mentor</button>

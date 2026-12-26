@@ -1,3 +1,4 @@
+import { FormDetails } from "@/features/workspace/shared/FormDetails";
 import { isElevatedMemberRole } from "@/app/state/workspaceMemberRoleUtils";
 import { PhotoUploadField } from "@/features/workspace/shared/media/PhotoUploadField";
 import { MEMBER_ROLE_LABELS } from "@/types/common";
@@ -15,15 +16,15 @@ export function RosterPersonFields({ value, onChange, onUpload, requireName }: R
   const placeholder = value.role === "unknown" ? "" : value.role === "external" ? "name@example.org" : "name@mecorobotics.org";
   return (
     <>
-      <PhotoUploadField
-        currentUrl={value.photoUrl ?? ""}
-        label="Profile photo"
-        onChange={photoUrl => onChange({ photoUrl })}
-        onUpload={onUpload}
-      />
       <label className="field">
         <span>Name</span>
-        <input onChange={event => onChange({ name: event.target.value })} required={requireName} value={value.name} />
+        <input onPaste={event => {
+          if (value.email || value.name) return;
+          const contact = event.clipboardData.getData("text").trim().match(/^([^<>\n]+)\s*<([^<>\s]+@[^<>\s]+)>$/);
+          if (!contact) return;
+          event.preventDefault();
+          onChange({ name: contact[1].trim(), email: contact[2] });
+        }} onChange={event => onChange({ name: event.target.value })} required={requireName} value={value.name} />
       </label>
       <label className="field">
         <span>Email</span>
@@ -46,10 +47,15 @@ export function RosterPersonFields({ value, onChange, onUpload, requireName }: R
           {Object.entries(MEMBER_ROLE_LABELS).map(([role, label]) => <option key={role} value={role}>{label}</option>)}
         </select>
       </label>
-      <details className="modal-wide">
-        <summary>Attendance planning</summary>
+      <FormDetails summary="Photo and attendance planning">
+        <PhotoUploadField
+          currentUrl={value.photoUrl ?? ""}
+          label="Profile photo"
+          onChange={photoUrl => onChange({ photoUrl })}
+          onUpload={onUpload}
+        />
         <RosterAttendanceFields onChange={onChange} value={value} />
-      </details>
+      </FormDetails>
     </>
   );
 }
