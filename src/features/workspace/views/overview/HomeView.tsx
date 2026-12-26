@@ -1,3 +1,4 @@
+import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 import { workspaceNow } from "@/lib/dateUtils";
 import { useMemo, useState } from "react";
 import { TopbarResponsiveSearch } from "@/features/workspace/shared/filters/TopbarResponsiveSearch";
@@ -39,6 +40,7 @@ interface HomeViewProps {
 
 function ProjectMeeting({ projectId, label }: { projectId: string; label: string }) {
   const { status, error, busy, request } = useMeetingAutomation(projectId);
+  if (!error && !status?.error && !status?.brief && !status?.recap && !status?.cadPending && !status?.enabled) return null;
   return <section className="home-project-meeting" aria-label="Meeting brief and recap">
     <div className="workspace-section-heading">
       <h2>{label} meeting</h2>
@@ -50,7 +52,7 @@ function ProjectMeeting({ projectId, label }: { projectId: string; label: string
     {status && <>
       {status.cadPending && <p>Onshape changes are waiting for sync.</p>}
       {!status.brief && !status.recap && <p className="home-chart-caption">
-        {status.enabled ? "No brief or recap yet." : "Meeting preparation is off."}
+        No brief or recap yet.
       </p>}
       <MeetingResults brief={status.brief} recap={status.recap} />
     </>}
@@ -65,8 +67,9 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
   const close = () => setSelection(null);
   const model = useMemo(() => buildHomeViewModel({ activePersonFilter, bootstrap, projectId, search }),
     [activePersonFilter, bootstrap, projectId, search]);
-  const yourTasks = buildHomeYourTasks(model.tasks, signedInMemberId);
-  const unassignedTasks = buildHomeUnassignedTasks(model.tasks);
+  const searching = !!search.trim();
+  const yourTasks = searching ? model.tasks : buildHomeYourTasks(model.tasks, signedInMemberId);
+  const unassignedTasks = searching ? [] : buildHomeUnassignedTasks(model.tasks);
   const workItems = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     const scopedTaskIds = new Set(model.tasks.map(task => task.id));
@@ -75,8 +78,9 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
         : `${item.title} ${item.detail}`.toLocaleLowerCase().includes(query));
   }, [activePersonFilter, bootstrap, projectId, search, today, model.tasks]);
   const member = bootstrap.members.find(person => person.id === signedInMemberId);
+  const demo = getLocalWorkspaceMode() === "demo";
   const priorities = useMemo(() => {
-    if (!member) return [];
+    if (!member && !demo) return [];
     const risks = new Map(workItems.filter(item => item.source === "risk").map(item => [item.recordId, item]));
     const blocked = new Set(workItems.filter(item => item.source === "task" && item.signals.includes("blocked")).map(item => item.recordId));
     const tasks = model.tasks.map(task => blocked.has(task.id) ? { ...task, isBlocked: true } : task);
@@ -94,8 +98,8 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
       risks: bootstrap.risks.filter(risk => risks.has(risk.id)),
       qaRequests,
       workLogs: bootstrap.workLogs.filter(log => taskIds.has(log.taskId)),
-      memberId: member.id,
-      mentor: member.role === "mentor" || member.role === "admin",
+      memberId: member?.id ?? null,
+      mentor: demo || member?.role === "mentor" || member?.role === "admin",
     });
     return queue.filter((item, index) => index < 3 || item.urgent).map(item => {
       const risk = item.kind === "risk" ? risks.get(item.id) : null;
@@ -108,7 +112,7 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
       const detail = `${status} · ${reviewer ? reviewer.name : "Reviewer needed"}`;
       return { ...item, detail };
     });
-  }, [activePersonFilter, bootstrap, model.tasks, onOpenActionItem, onOpenTask, projectId, search, member, workItems]);
+  }, [activePersonFilter, bootstrap, model.tasks, onOpenActionItem, onOpenTask, projectId, search, member, demo, workItems]);
   const [dashboardOpen, setDashboardOpen] = useRememberedViewState("home.dashboard", false);
   const charts = () => {
     const workGroups = buildHomePressureGroups(workItems, workGroup, bootstrap, { activePersonFilter });
@@ -137,28 +141,21 @@ export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem,
         onOpenAllActions={onOpenAllActions} onSelectDependency={selectDependency} /> : null}
     </>;
   };
-  const tasks = <HomeYourTasks priorities={priorities} tasks={yourTasks} unassignedTasks={unassignedTasks}
-    signedInMemberId={member?.id ?? null} onOpenTask={onOpenTask} onLogWork={onLogWork} />;
 
   return <section className={`panel dense-panel overview-shell home-view ${WORKSPACE_PANEL_CLASS}`}>
-    <TopbarResponsiveSearch ariaLabel="Search dashboard records" placeholder="Search tasks, risks, QA and milestones…"
+    <TopbarResponsiveSearch ariaLabel="Search dashboard records" placeholder="Search Today…"
       compactPlaceholder="Search" value={search} onChange={value => { close(); setSearch(value); }} />
 
-    {member ? <>
-      <div className="home-check-in">
-        {tasks}
-        <div className="home-check-in-review">
-          {projectId
-            ? <ProjectMeeting key={projectId} projectId={projectId} label={scopeLabel} />
-            : <p className="home-chart-caption">Select a project to see its meeting brief and recap.</p>}
-          <WorkflowTiming key={member.id + member.role} memberId={member.id} role={member.role} />
-        </div>
-      </div>
+    <div className="home-check-in">
+      <HomeYourTasks priorities={priorities} tasks={yourTasks} unassignedTasks={unassignedTasks}
+        searching={searching} onOpenTask={onOpenTask} onLogWork={onLogWork} />
+      {member && projectId && <ProjectMeeting key={projectId} projectId={projectId} label={scopeLabel} />}
       <details className="home-full-dashboard" open={dashboardOpen}
         onToggle={event => setDashboardOpen(event.currentTarget.open)}>
         <summary>Team dashboard</summary>
         {dashboardOpen && charts()}
       </details>
-    </> : <div className="home-dashboard-layout">{tasks}{charts()}</div>}
+      {member && <WorkflowTiming key={member.id + member.role} memberId={member.id} role={member.role} />}
+    </div>
   </section>;
 }

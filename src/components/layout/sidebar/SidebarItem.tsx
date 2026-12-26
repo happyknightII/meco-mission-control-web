@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { NavigationSubItem } from "@/lib/workspaceNavigation";
 
 export interface SidebarItemConfig extends NavigationSubItem {
@@ -16,7 +15,6 @@ interface SidebarItemProps {
 }
 
 export function SidebarItem({ config, isActive, activeViewId, isCollapsed, onSelect, onDisabledSelect }: SidebarItemProps) {
-  const [isHovered, setIsHovered] = useState(false);
   const Icon = config.icon;
 
   return (
@@ -31,17 +29,13 @@ export function SidebarItem({ config, isActive, activeViewId, isCollapsed, onSel
       aria-disabled={config.isDisabled ? "true" : undefined}
       data-tutorial-target={`sidebar-view-${config.id}`}
       data-active-view={activeViewId}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onFocus={() => setIsHovered(true)}
-      onBlur={() => setIsHovered(false)}
       onClick={() => config.isDisabled ? onDisabledSelect(config) : onSelect(config)}
       type="button"
     >
       <span aria-hidden="true" className="sidebar-nav-item-icon"><Icon size={14} /></span>
       {!isCollapsed ? <span className="sidebar-nav-item-label">{config.label}</span> : null}
       {isCollapsed ? (
-        <span aria-hidden="true" className="sidebar-nav-item-rollout" data-visible={isHovered ? "true" : "false"}>
+        <span aria-hidden="true" className="sidebar-nav-item-rollout">
           {config.label}
         </span>
       ) : null}

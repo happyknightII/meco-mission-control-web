@@ -14,6 +14,7 @@ interface AppSidebarSectionsProps {
   tutorial: boolean;
   activeSubItemId: NavigationSubItemId | null;
   isCollapsed: boolean;
+  onExpand: () => void;
   onSubItemSelect: (target: NavigationTarget) => void;
   onDisabledSubItemSelect: () => void;
   sectionModels: SidebarSectionModel[];
@@ -23,6 +24,7 @@ export function AppSidebarSections({
   tutorial,
   activeSubItemId,
   isCollapsed,
+  onExpand,
   onSubItemSelect,
   onDisabledSubItemSelect,
   sectionModels,
@@ -33,18 +35,23 @@ export function AppSidebarSections({
     if (!subItems.length) return null;
     const label = NAVIGATION_SECTION_LABELS[section];
     const active = subItems.some(item => item.id === activeSubItemId);
-    const grouped = subItems.length > 1 && !isCollapsed && !tutorial;
-    const expanded = open === section || (open === null && active);
+    const grouped = subItems.length > 1 && !tutorial;
+    const expanded = !isCollapsed && (open === section || (open === null && active));
     const Chevron = expanded ? ChevronDown : ChevronRight;
     const Icon = subItems[0].icon;
     return (
       <section className="sidebar-section-group" aria-label={label} key={section}>
         {grouped && (
           <button type="button" className="sidebar-nav-item" aria-expanded={expanded}
-            onClick={() => setOpen(expanded ? "closed" : section)}>
+            aria-label={label} title={isCollapsed ? label : undefined} data-active={active && !expanded}
+            onClick={() => {
+              setOpen(expanded ? "closed" : section);
+              if (isCollapsed) onExpand();
+            }}>
             <span className="sidebar-nav-item-icon"><Icon size={14} /></span>
-            <span className="sidebar-nav-item-label">{label}</span>
-            <Chevron aria-hidden size={14} />
+            {isCollapsed
+              ? <span aria-hidden className="sidebar-nav-item-rollout">{label}</span>
+              : <><span className="sidebar-nav-item-label">{label}</span><Chevron aria-hidden size={14} /></>}
           </button>
         )}
         {(!grouped || expanded) && subItems.map(item => (

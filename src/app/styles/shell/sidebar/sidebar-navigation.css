@@ -119,8 +119,7 @@
 }
 
 @media (min-width: 541px) {
-  .sidebar[data-collapsed="true"] .sidebar-nav-item-rollout[data-visible="true"],
-  .sidebar[data-collapsed="true"] .sidebar-nav-item[data-enabled="false"]:hover .sidebar-nav-item-rollout {
+  .sidebar[data-collapsed="true"] .sidebar-nav-item:is(:hover, :focus-visible) .sidebar-nav-item-rollout {
     display: inline-flex;
     opacity: 1;
     visibility: visible;

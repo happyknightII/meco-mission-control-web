@@ -22,7 +22,7 @@ The web app owns cross-project planning, coordination, resource management, evid
 
 ## Current Navigation Contract
 
-The expanded sidebar has six primary choices. Today and Schedule open directly. Work, Robot, Shop and Team expand in place. Icon-only navigation and the guided tutorial expose individual destinations directly. The shared topbar owns the title, search, controls and plus menu.
+Both sidebar widths offer the same six primary choices. Today and Schedule open directly. Work, Robot, Shop and Team expand in place. Selecting a group in the compact sidebar opens its labeled destinations. The guided tutorial exposes individual destinations directly. The shared topbar owns the title, search, controls and plus menu.
 
 | Area | Views |
 | --- | --- |
@@ -68,7 +68,7 @@ This hierarchy follows dashboard evaluation research that measures whether users
 | Next 14 days | When are unfinished task deadlines and milestone dates clustered? | Fourteen consecutive recorded civil dates from today through day 13. Task bars stack not-started, in-progress and waiting-for-QA colors with a legend and exact status counts in their accessible labels/tooltips; milestone marker counts remain distinct; past dates appear in a separate overdue bucket. Complete records and invalid dates are excluded. This is recorded timing, not a forecast. | Day and overdue buttons open matching tasks and milestones, including empty dates. Milestones open their existing Schedule details. |
 | Direct prerequisites | Which recorded prerequisite is holding up work? | Only hard, unsatisfied links from scoped unfinished dependent tasks. Shared prerequisites branch to direct waiting work. Missing references, outside-scope context, requirements and cycles remain explicit. Preview limits are disclosed and all branches remain reachable. | Prerequisites open a focused tree modal; available task/milestone nodes use existing record actions. Part prerequisites show location/readiness and waiting tasks. |
 
-Meeting priorities appear first for linked members with eligible work. The shared meeting queue uses this dashboard’s project, person and search scope, including QA subjects and linked tasks. Mentors and admins see broader triage. The first three items and every urgent blocker or critical risk remain visible. A linked task supplies its latest dated, recorded note. Risks open their records, task and single-task QA rows open task details, and other QA requests expand to show review details. Expand **Your tasks** for the complete personal list.
+Today groups priorities by reason and hides empty lists. The local demo previews team priorities. Linked accounts see their own queue. The shared meeting queue uses this dashboard’s project, person and search scope, including QA subjects and linked tasks. Mentors and admins see broader triage. The first three items and every urgent blocker or critical risk remain visible. A linked task supplies its latest dated, recorded note. Risks open their records, task and single-task QA rows open task details, and other QA requests expand to show review details. Expand **Your tasks** for the complete personal list.
 
 Linked members can choose **Log work** on a priority with a task to open the existing editor with that task selected. **Team dashboard** expands the charts and drilldowns on demand. The selected project’s brief and recap appear on Today and in CAD. The brief links merged GitHub pull requests and asks how to verify them on the robot. Recap notes cover the meeting date and may include other sessions. Meeting settings in CAD support a public Google Calendar iCal URL or a private calendar configured by the administrator. Both options supplement native meetings. Pending Onshape changes display without starting a sync. CAD compares the selected document’s stored bill of materials with its recorded predecessor. For a unique catalog match, open **Check impact** to preview the parts and jobs affected by a revision change.
 
@@ -146,7 +146,7 @@ Key implications for web-app changes:
 The following recent PR themes are now part of the current spec:
 
 - Risks connects current bottlenecks and recorded deadlines to reviewable records and explicit dependency links.
-- Home prioritizes Action Required, then the next four milestones, with task status distribution as its only supporting chart. It uses current scoped data and does not imply historical trends or an aggregate readiness score.
+- Today opens on meeting priorities. Expand Team dashboard for workload, task status, deadlines and dependency drilldowns.
 - Attention has become Action Required and should function as cross-domain triage.
 - WorkLogs Activity now shows platform audit actions, not only work-log records, and follows the
   platform retention/privacy policy for archive, delete, and admin-access behavior.
@@ -340,7 +340,7 @@ A traveler reinspection identifies the original hold and records the outcome for
 
 ## Running a small meeting
 
-The work-log editor starts on **Log only**. A note can suggest a follow-up without selecting it. Active assigned students and team leads, mentors and admins can choose a nonblocking help request or request QA from an active mentor for eligible work. Leads, mentors and admins can also create one unassigned task in the same project. Review the suggested title or mentor before saving. Switching tasks clears the choice. The platform saves the recorded log and its follow-up together using one submission ID, retained on retries. Local demo and tutorial work logs do not create follow-ups.
+The work-log editor puts task, minutes and notes first. Expand participant and date details for corrections, photos or task context. The editor starts on **Log only**. A note can suggest a follow-up without selecting it. Active assigned students and team leads, mentors and admins can choose a nonblocking help request or request QA from an active mentor for eligible work. Leads, mentors and admins can also create one unassigned task in the same project. Review the suggested title or mentor before saving. Switching tasks clears the choice. The platform saves the recorded log and its follow-up together using one submission ID, retained on retries. Local demo and tutorial work logs do not create follow-ups.
 
 Work logs and QA reports list assigned people first. Choose actual participants individually. A help request can reuse the latest recorded note for review before sending.
 

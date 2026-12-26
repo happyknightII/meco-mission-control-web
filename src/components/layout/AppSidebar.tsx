@@ -122,10 +122,6 @@ export function AppSidebar({
     sidebarScrollRef,
   } = useSidebarScrollHints();
 
-  const handleSubItemSelect = (target: NavigationTarget) => {
-    onSelectTarget(target);
-  };
-
   const handleDisabledSubItemSelect = () => onEnqueueNotification({
     title: "Select Robot Project",
     message: "Select a robot project first to open this view.",
@@ -183,7 +179,8 @@ export function AppSidebar({
           tutorial={localMode === "tutorial"}
           activeSubItemId={activeSubItemId}
           isCollapsed={isCollapsed}
-          onSubItemSelect={handleSubItemSelect}
+          onExpand={toggleSidebar}
+          onSubItemSelect={onSelectTarget}
           onDisabledSubItemSelect={handleDisabledSubItemSelect}
           sectionModels={sectionModels}
         />
