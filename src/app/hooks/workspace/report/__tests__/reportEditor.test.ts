@@ -46,7 +46,7 @@ function setup() {
     workLogDraft: {} as AppWorkspaceModel["workLogDraft"], qaReportDraft: {} as AppWorkspaceModel["qaReportDraft"], milestoneReportDraft: {} as AppWorkspaceModel["milestoneReportDraft"], milestoneReportFindings: "", activeTimelineTaskDetailId: task.id,
     taskModalMode: "edit" as string | null,
     workLogModalMode: null as string | null, qaReportModalMode: null as string | null, milestoneReportModalMode: null as string | null,
-    taskEditor: { leaveTaskDetails: jest.fn((taskId?: string) => {
+    taskEditor: { activeTimelineTaskDetailId: null as string | null, leaveTaskDetails: jest.fn((taskId?: string) => {
       state.activeTimelineTaskDetailId = "";
       state.taskModalMode = null;
       return () => { state.activeTimelineTaskDetailId = taskId ?? ""; };
@@ -103,6 +103,7 @@ it("scopes the log, retries a single follow-up and closes on acknowledgement des
   await render().handleWorkLogSubmit(form);
   render().openCreateWorkLogModal(task.id);
   expect(state.workLogDraft.taskId).toBe(task.id);
+  expect(state.taskEditor.leaveTaskDetails).toHaveBeenLastCalledWith(undefined);
   state.scopedBootstrap = { ...state.bootstrap, tasks: [state.bootstrap.tasks[0]] };
   await render().handleWorkLogSubmit(form);
   expect(createWorkLogRecord).not.toHaveBeenCalled();
@@ -133,6 +134,12 @@ it("scopes the log, retries a single follow-up and closes on acknowledgement des
   expect(createWorkLogRecord).toHaveBeenNthCalledWith(2, first, state.handleUnauthorized);
   expect(state.workLogModalMode).toBeNull();
   expect(render().isSavingWorkLog).toBe(false);
+  expect(state.activeTimelineTaskDetailId).toBe("");
+  state.taskEditor.activeTimelineTaskDetailId = task.id;
+  render().openCreateWorkLogModal(task.id);
+  render().closeWorkLogModal();
+  render();
+  expect(state.activeTimelineTaskDetailId).toBe(task.id);
 });
 
 it("requires an explicit scoped QA task and prevents unauthorized review", async () => {
