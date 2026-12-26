@@ -8,6 +8,10 @@ Use this README as the setup entry point. Use [`docs/web-contributor-guide.md`](
 
 Contributor setup, review expectations and validation are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Manual Onshape sync
+
+In the signed-in CAD import view, choose a saved assembly and sync level. The estimate and last snapshot belong to the selected link. **Refresh status** reads platform data without spending Onshape calls. **Run sync** submits the displayed call count as a ceiling. If the cache has expired and more calls are needed, review the updated estimate before retrying. The annual limit applies to this platform's local request counter. Check the app owner's Onshape usage for the total across applications.
+
 ## Local demo and tutorials
 
 Task logged hours are derived from work logs in both demo and tutorial workspaces, including after reload. The demo and tutorial use April 8, 2026 as today so deadlines, attendance and new reports line up with the sample season. Elapsed timers still use real time. On first load, older demo snapshots reset automatically along with pending demo stock retries and the demo timer. Signed-in data is unaffected.

@@ -36,20 +36,17 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.cad-header {
-  align-items: flex-start;
-  gap: 16px;
-  justify-content: space-between;
+.cad-onshape-section {
+  display: grid;
+  gap: 14px;
 }
 
-.cad-header-meta {
-  align-items: flex-end;
-  color: var(--text-copy);
-  display: flex;
-  flex-direction: column;
-  font-size: 0.78rem;
-  gap: 4px;
-  text-align: right;
+.cad-sync-card :is(p, button) {
+  margin-top: 10px;
+}
+
+.cad-sync-card button {
+  margin-right: 8px;
 }
 
 .cad-grid {

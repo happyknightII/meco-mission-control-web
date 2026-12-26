@@ -27,6 +27,7 @@ export const defaultOnshapeOverview: OnshapeOverview = {
   warnings: [],
   budget: {
     planType: "education",
+    annualCallBudget: null,
     dailySoftBudget: 100,
     perSyncSoftBudget: 25,
     callsUsedToday: 0,

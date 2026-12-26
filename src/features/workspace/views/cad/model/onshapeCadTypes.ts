@@ -145,6 +145,7 @@ export interface CadSnapshotDiffRecord {
 
 export interface OnshapeApiBudgetRecord {
   planType: string;
+  annualCallBudget: number | null;
   dailySoftBudget: number | null;
   perSyncSoftBudget: number | null;
   callsUsedToday: number;

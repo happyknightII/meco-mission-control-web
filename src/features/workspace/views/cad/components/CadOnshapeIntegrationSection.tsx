@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
-import { CAD_SOURCE_MODEL_DOCS } from "@/features/workspace/shared/model/cadSourceModel";
 import {
   createOnshapeDocumentRef,
   createOnshapeOAuthAuthorizationUrl,
@@ -38,10 +37,9 @@ export function CadOnshapeIntegrationSection({
   const [isSaving, setIsSaving] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isConnectingOAuth, setIsConnectingOAuth] = useState(false);
-  const [isRefreshingEstimate, setIsRefreshingEstimate] = useState(false);
+  const [estimateError, setEstimateError] = useState<string | null>(null);
   const [syncEstimate, setSyncEstimate] = useState<OnshapeSyncEstimate | null>(null);
   const overviewRequestIdRef = useRef(0);
-  const estimateRequestIdRef = useRef(0);
 
   const parsedUrl = useMemo(() => (url.trim() ? parseOnshapeUrl(url.trim()) : null), [url]);
   const scopedDocumentRefs = useMemo(
@@ -49,7 +47,10 @@ export function CadOnshapeIntegrationSection({
     [overview.documentRefs, projectId, seasonId],
   );
   const selectedDocumentRef = scopedDocumentRefs.find((ref) => ref.id === selectedDocumentRefId) ?? null;
-  const selectedReferenceType = selectedDocumentRef?.referenceType ?? parsedUrl?.referenceType ?? "unknown";
+  const documentRefId = selectedDocumentRef?.id;
+  const estimate = syncEstimate?.documentRefId === documentRefId && syncEstimate?.syncLevel === syncLevel
+    ? syncEstimate : null;
+  const latestSnapshot = overview.snapshots.find(snapshot => snapshot.onshapeDocumentRefId === documentRefId);
 
   const loadOverview = useCallback(async () => {
     const requestId = overviewRequestIdRef.current + 1;
@@ -72,7 +73,6 @@ export function CadOnshapeIntegrationSection({
 
       const errorMessage = error instanceof Error ? error.message : String(error);
       setOverviewError(errorMessage);
-      setMessage(errorMessage);
     } finally {
       if (overviewRequestIdRef.current === requestId) {
         setIsLoading(false);
@@ -82,13 +82,19 @@ export function CadOnshapeIntegrationSection({
 
   useEffect(() => {
     void loadOverview();
-  }, [loadOverview, projectId, seasonId]);
+  }, [loadOverview]);
 
   useEffect(() => {
-    estimateRequestIdRef.current += 1;
-    setIsRefreshingEstimate(false);
     setSyncEstimate(null);
-  }, [selectedDocumentRefId, syncLevel]);
+    setEstimateError(null);
+    if (!documentRefId || isLoading || isSyncing || overviewError) return;
+    let current = true;
+    fetchOnshapeImportEstimate({ documentRefId, syncLevel }).then(
+      ({ item }) => { if (current) setSyncEstimate(item); },
+      () => { if (current) setEstimateError("Call estimate unavailable. Refresh before syncing."); },
+    );
+    return () => { current = false; };
+  }, [documentRefId, syncLevel, isLoading, isSyncing, overviewError, overview]);
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -117,22 +123,19 @@ export function CadOnshapeIntegrationSection({
   };
 
   const handleSync = async () => {
-    if (!selectedDocumentRefId) {
-      setMessage("Select a saved Onshape reference first.");
-      return;
-    }
+    if (!documentRefId || !estimate?.budgetAllowsSync || isSyncing || isLoading || overviewError) return;
 
     setIsSyncing(true);
     setMessage(null);
     try {
-      const response = await runOnshapeImport({ documentRefId: selectedDocumentRefId, syncLevel });
+      const response = await runOnshapeImport({ documentRefId, syncLevel, maxCalls: estimate.callsEstimated });
       await loadOverview();
       setMessage(
-        `Sync ${response.result.status}: ${response.result.partDefinitionCount} part definitions, ${response.result.partInstanceCount} instances, ${response.result.warningCount} warnings.`,
+        `Sync ${response.result.status} · ${response.result.callsUsed} API calls · ${response.result.partInstanceCount} instances · ${response.result.warningCount} warnings.`,
       );
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
-      await loadOverview().catch(() => undefined);
+      await loadOverview();
     } finally {
       setIsSyncing(false);
     }
@@ -160,72 +163,18 @@ export function CadOnshapeIntegrationSection({
     }
   };
 
-  const handleRefreshEstimate = async () => {
-    if (!selectedDocumentRefId) {
-      setMessage("Select a saved Onshape reference first.");
-      return;
-    }
-
-    const requestId = estimateRequestIdRef.current + 1;
-    estimateRequestIdRef.current = requestId;
-    setIsRefreshingEstimate(true);
-    setMessage(null);
-    try {
-      const response = await fetchOnshapeImportEstimate({ documentRefId: selectedDocumentRefId, syncLevel });
-      if (estimateRequestIdRef.current !== requestId) {
-        return;
-      }
-
-      setSyncEstimate(response.item);
-    } catch (error) {
-      if (estimateRequestIdRef.current !== requestId) {
-        return;
-      }
-
-      setSyncEstimate(null);
-      setMessage(error instanceof Error ? error.message : String(error));
-    } finally {
-      if (estimateRequestIdRef.current === requestId) {
-        setIsRefreshingEstimate(false);
-      }
-    }
-  };
-
   return (
     <section className="cad-onshape-section">
-      <div className="panel-header compact-header cad-header">
-        <div className="queue-section-header">
-          <h2>CAD / Onshape integration</h2>
-          <p className="section-copy">
-            Snapshot-first CAD traceability for assemblies, subassemblies, part definitions, and part instances.{" "}
-            <a href={CAD_SOURCE_MODEL_DOCS.systemArchitecture} rel="noreferrer" target="_blank">
-              CAD source model docs
-            </a>
-          </p>
-        </div>
-        <div className="cad-header-meta">
-          <span>{isLoading ? "Refreshing local cache..." : "Local cache only on page load"}</span>
-          <span>{overview.latestSnapshot ? `Last synced ${new Date(overview.latestSnapshot.createdAt).toLocaleString()}` : "No snapshot yet"}</span>
-        </div>
-      </div>
-
       {message ? <div className="cad-message" role="status">{message}</div> : null}
-
-      <CadStatusPanels
-        overview={overview}
-        overviewError={overviewError}
-        isConnectingOAuth={isConnectingOAuth}
-        isRefreshingEstimate={isRefreshingEstimate}
-        onRefreshEstimate={handleRefreshEstimate}
-        onConnectOAuth={handleConnectOAuth}
-        selectedReferenceType={selectedReferenceType}
-        selectedSyncLevel={syncLevel}
-        syncEstimate={syncEstimate}
-      />
 
       <CadLinkSyncPanel
         documentRefs={scopedDocumentRefs}
         isSaving={isSaving}
+        estimate={estimate}
+        estimateError={estimateError ?? overviewError}
+        snapshotAt={latestSnapshot?.createdAt}
+        onRefresh={loadOverview}
+        isLoading={isLoading}
         isSyncing={isSyncing}
         label={label}
         onLabelChange={setLabel}
@@ -235,9 +184,16 @@ export function CadOnshapeIntegrationSection({
         onSyncLevelChange={setSyncLevel}
         onUrlChange={setUrl}
         parsedUrl={parsedUrl}
-        selectedDocumentRefId={selectedDocumentRefId}
+        selectedDocumentRefId={documentRefId ?? ""}
         syncLevel={syncLevel}
         url={url}
+      />
+
+      <CadStatusPanels
+        overview={overview}
+        overviewError={overviewError}
+        isConnectingOAuth={isConnectingOAuth}
+        onConnectOAuth={handleConnectOAuth}
       />
 
       <CadSyncHistoryPanel overview={overview} />

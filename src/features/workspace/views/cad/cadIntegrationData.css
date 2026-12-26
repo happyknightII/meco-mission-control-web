@@ -138,10 +138,4 @@
   .cad-grid-three {
     grid-template-columns: 1fr;
   }
-
-  .cad-header-meta {
-    align-items: flex-start;
-    text-align: left;
-  }
-
 }

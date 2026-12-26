@@ -79,6 +79,7 @@ export function fetchOnshapeImportEstimate(
 export function runOnshapeImport(
   payload: {
     documentRefId: string;
+    maxCalls: number;
     syncLevel: SyncLevel;
   },
   onUnauthorized?: () => void,
