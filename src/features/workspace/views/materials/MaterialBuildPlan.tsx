@@ -1,14 +1,11 @@
-import { indexRecordsById } from "@/lib/recordIds";
-import { requestApi } from "@/lib/auth/core/request";
-import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
-import { WorkspaceSessionExpiry } from "@/features/workspace/shared/WorkspaceSessionExpiry";
-import { useContext, useEffect, useState } from "react";
+import { useState } from "react";
+import type { PlanningMaterial } from "./useMaterialAvailability";
 import { ModalDialog } from "@/components/ModalDialog";
 import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
 import { materialSupplyPlan, planFromSheet, type Demand } from "./materialSupplyPlan";
 
 interface Props {
-  materials: MaterialRecord[];
+  materials: PlanningMaterial[];
   purchases: PurchaseItemRecord[];
   onClose: () => void;
   onReviewOrder?: (order: PurchaseItemRecord) => void;
@@ -16,18 +13,6 @@ interface Props {
 }
 
 export function MaterialBuildPlan({ materials, purchases, onClose, onReviewOrder, onReorder }: Props) {
-  const expire = useContext(WorkspaceSessionExpiry);
-  const local = Boolean(getLocalWorkspaceMode());
-  const [stock, setStock] = useState<Record<string, { onHand: number | null; held: number }>>({});
-  const [stockError, setStockError] = useState("");
-  useEffect(() => {
-    if (local) return;
-    let live = true;
-    requestApi<{ stock: { id: string; onHand: number | null; held: number }[] }>("/event-spares/stock", {}, expire)
-      .then(result => { if (live) setStock(indexRecordsById(result.stock)); })
-      .catch((e: Error) => { if (live) setStockError(e.message); });
-    return () => { live = false; };
-  }, [local, expire]);
   const [builds, setBuilds] = useState("1");
   const [date, setDate] = useState("");
   const [keepReserve, setKeepReserve] = useState(false);
@@ -43,16 +28,12 @@ export function MaterialBuildPlan({ materials, purchases, onClose, onReviewOrder
   const pasted = planFromSheet(sheet, materials, quantities);
   const pastedCount = Object.keys(pasted.quantities).length;
   const [pick, setPick] = useState("");
-  const selected = materials.filter(item => Object.hasOwn(quantities, item.id)).map(item => {
-    if (local) return item;
-    const row = stock[item.id];
-    return { ...item, onHandQuantity: row?.onHand ?? null };
-  });
+  const selected = materials.filter(item => Object.hasOwn(quantities, item.id));
   const count = Number(builds);
 
   const lines = selected.map(item => ({
     item,
-    plan: materialSupplyPlan(item, purchases, count, Number(quantities[item.id]), date, keepReserve, local ? 0 : stock[item.id]?.held ?? 0, extras[item.id]),
+    plan: materialSupplyPlan(item, purchases, count, Number(quantities[item.id]), date, keepReserve, item.held, extras[item.id]),
   }));
 
   function describeDay(row: ReturnType<typeof materialSupplyPlan>["schedule"][number]) {
@@ -73,7 +54,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose, onReviewOrder
     for (const { item, plan } of lines) {
       rows.push("", item.name + " (" + item.unit + ")", "Pick from: " + (item.location || "Location unknown"),
         "Per build: " + quantities[item.id] + " · Total needed: " + plan.demand,
-        "Available stock: " + (plan.available ?? "Unknown") + " · Event holds: " + (local ? 0 : stock[item.id]?.held ?? "Unknown") + " · Reserve: " + (keepReserve ? item.reorderPoint ?? "Unknown" : 0),
+        "Available stock: " + (plan.available ?? "Unknown") + " · Event holds: " + (item.held ?? "Unknown") + " · Reserve: " + (keepReserve ? item.reorderPoint ?? "Unknown" : 0),
         "Short now: " + (plan.shortNow ?? "Unknown"));
       if (plan.uncoveredHolds) rows.push("Event holds above counted stock: " + plan.uncoveredHolds + " " + item.unit);
       rows.push(...plan.schedule.map(describeDay));
@@ -105,7 +86,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose, onReviewOrder
         <button type="button" className="icon-button" aria-label="Close material build plan" onClick={onClose}>×</button>
       </div>
       <div className="modal-form">
-        {stockError && <p role="alert">Available stock could not be verified. {stockError}</p>}
+        {selected.some(item => item.held === null) && <p role="status">Waiting for verified event holds.</p>}
         <div className="modal-wide material-plan-counts">
           <label className="field">Builds<input type="number" min="1" step="1" value={builds} onChange={event => setBuilds(event.target.value)} /></label>
           <label className="field">Needed by<input type="date" value={date} onChange={event => setDate(event.target.value)} /></label>
@@ -148,7 +129,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose, onReviewOrder
             </fieldset>)}
             <button type="button" className="secondary-action" onClick={() => changeDemand(item.id, extras[item.id]?.length ?? 0, { label: "", quantity: "", day: date })}>Compare another demand</button>
             {plan.schedule.length > 0 && <ol>{plan.schedule.map(row => <li key={row.day}>{describeDay(row)}</li>)}</ol>}
-            <p>Available stock: {plan.available ?? "Unknown"} {item.unit}{Boolean(stock[item.id]?.held) && " · Reserved for events: " + stock[item.id].held}</p>
+            <p>Available stock: {plan.available ?? "Unknown"} {item.unit}{Boolean(item.held) && " · Reserved for events: " + item.held}</p>
             {Boolean(plan.uncoveredHolds) && <p>Event holds above counted stock: {plan.uncoveredHolds} {item.unit}</p>}
             {keepReserve && <p>Reserve: {item.reorderPoint ?? "Unknown"} {item.unit}</p>}
             {plan.demand === null ? <p>Use a whole build count and {plan.discrete ? "positive whole numbers" : "positive quantities"}. Shared demand requires names and all dates.</p> :

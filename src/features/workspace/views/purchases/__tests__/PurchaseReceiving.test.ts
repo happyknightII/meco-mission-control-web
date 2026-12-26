@@ -1,6 +1,6 @@
 import { slipMatches } from "../slipMatches";
 import { filterPurchaseItems, searchPurchases, sortPurchaseItems } from "../purchaseListModel";
-import { additionalPurchase, materialSupplyPlan, planFromSheet } from "../../materials/materialSupplyPlan";
+import { stockBalance, additionalPurchase, materialSupplyPlan, planFromSheet } from "../../materials/materialSupplyPlan";
 import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
 import { receiptPreview, receiptBalance, isValidReceiptQuantity, submitPersistedPurchaseReceipt, submitPurchaseReceipt } from "@/features/workspace/views/purchases/submitPurchaseReceipt";
 import { requestItem } from "@/lib/auth/records/common";
@@ -139,6 +139,11 @@ describe("purchase receiving UI", () => {
     const pending: PurchaseItemRecord = { ...order, id: "request", orderStatus: "not-ordered", approvalStatus: "pending", quantity: 3, receipts: [] };
     const planWith = (quantity: number | null) => materialSupplyPlan(material, [order, { ...pending, quantity }], 1, 4, "2026-12-04", false, 8);
     expect(materialSupplyPlan(material, [{ ...order, sourceReference: "Archive" }], 1, 4, "2026-12-04", false, 8).requestQuantity).toBe(9);
+    expect(stockBalance(0.3, 0.1)).toBe(0.2);
+    expect(stockBalance(3, 8)).toBe(-5);
+    expect(materialSupplyPlan(material, [order], 1, 4, date, false, null)).toMatchObject({
+      available: null, shortNow: null, requestQuantity: null,
+    });
     expect(planWith(3)).toMatchObject({ afterOrders: 5, requestQuantity: 2 });
     expect(planWith(5).requestQuantity).toBe(0);
     expect(additionalPurchase(15, [{ order: pending, remaining: 10 }], true)).toBe(5);

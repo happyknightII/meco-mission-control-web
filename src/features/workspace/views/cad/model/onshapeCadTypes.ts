@@ -97,6 +97,11 @@ export interface CadPartDefinitionRecord {
   material: string | null;
   configuration: string | null;
   missionControlExternalKey: string | null;
+  partId?: string | null;
+  documentId?: string | null;
+  elementId?: string | null;
+  microversionId?: string | null;
+  versionId?: string | null;
 }
 
 export interface CadPartInstanceRecord {

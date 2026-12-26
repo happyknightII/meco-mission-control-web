@@ -15,6 +15,7 @@ export type SnapshotDiffItem = {
   mechanismLabel: string;
   partLabel: string;
   changedFields: string[];
+  catalogNumber?: string | null;
   warnings: CadImportWarningRecord[];
 };
 

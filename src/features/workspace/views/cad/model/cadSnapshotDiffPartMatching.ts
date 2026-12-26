@@ -1,53 +1,34 @@
-import type {
-  CadPartDefinitionRecord
-} from "./onshapeCadTypes";
+import type { CadPartDefinitionRecord as Part } from "./onshapeCadTypes";
 
-function partConfigKey(part: CadPartDefinitionRecord) {
-  return part.configuration ?? "default";
+// Names are not unique, and a new source revision changes the generated snapshot ID.
+function identity(part: Part) {
+  const key = part.missionControlExternalKey ? ["external", part.missionControlExternalKey]
+    : part.partNumber ? ["number", part.partNumber]
+    : part.partId && part.documentId && part.elementId ? ["part", part.documentId, part.elementId, part.partId]
+    : null;
+  return key && JSON.stringify([...key, part.configuration ?? "default"]);
 }
 
-function partExternalKey(part: CadPartDefinitionRecord) {
-  return part.missionControlExternalKey ? `${part.missionControlExternalKey}:${partConfigKey(part)}` : null;
+function uniqueParts(parts: Part[]) {
+  const index = new Map<string, Part | null>();
+  for (const part of parts) {
+    const key = identity(part);
+    if (key) index.set(key, index.has(key) ? null : part);
+  }
+  return index;
 }
 
-function partNumberKey(part: CadPartDefinitionRecord) {
-  return part.partNumber ? `${part.partNumber}:${partConfigKey(part)}` : null;
-}
-
-function partNameKey(part: CadPartDefinitionRecord) {
-  return part.name ? `${part.name}:${partConfigKey(part)}` : null;
-}
-
-function partMapByKey(parts: CadPartDefinitionRecord[], keyForPart: (part: CadPartDefinitionRecord) => string | null) {
-  return new Map(parts.flatMap((part) => {
-    const key = keyForPart(part);
-    return key ? [[key, part] as const] : [];
-  }));
-}
-
-export function createPartDefinitionMatcher(currentParts: CadPartDefinitionRecord[], previousParts: CadPartDefinitionRecord[]) {
-  const currentPartsByExternalKey = partMapByKey(currentParts, partExternalKey);
-  const currentPartsByPartNumber = partMapByKey(currentParts, partNumberKey);
-  const currentPartsByName = partMapByKey(currentParts, partNameKey);
-  const previousPartsByExternalKey = partMapByKey(previousParts, partExternalKey);
-  const previousPartsByPartNumber = partMapByKey(previousParts, partNumberKey);
-  const previousPartsByName = partMapByKey(previousParts, partNameKey);
-
+export function createPartDefinitionMatcher(currentParts: Part[], previousParts: Part[]) {
+  const current = uniqueParts(currentParts);
+  const previous = uniqueParts(previousParts);
   return {
-    findPreviousPart(part: CadPartDefinitionRecord) {
-      return (
-        (partExternalKey(part) ? previousPartsByExternalKey.get(partExternalKey(part) ?? "") : null)
-          ?? (partNumberKey(part) ? previousPartsByPartNumber.get(partNumberKey(part) ?? "") : null)
-          ?? (partNameKey(part) ? previousPartsByName.get(partNameKey(part) ?? "") : null)
-          ?? null
-      );
+    findPreviousPart(part: Part) {
+      const key = identity(part);
+      return key && current.get(key) ? previous.get(key) : null;
     },
-    hasCurrentPart(part: CadPartDefinitionRecord) {
-      return Boolean(
-        (partExternalKey(part) ? currentPartsByExternalKey.get(partExternalKey(part) ?? "") : null)
-          ?? (partNumberKey(part) ? currentPartsByPartNumber.get(partNumberKey(part) ?? "") : null)
-          ?? (partNameKey(part) ? currentPartsByName.get(partNameKey(part) ?? "") : null),
-      );
+    hasCurrentPart(part: Part) {
+      const key = identity(part);
+      return !!(key && previous.get(key) && current.get(key));
     },
   };
 }

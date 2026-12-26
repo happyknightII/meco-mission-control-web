@@ -1,3 +1,4 @@
+import { CadRevisionImpact, type CatalogReview } from "./CadRevisionImpact";
 import { useMemo } from "react";
 
 import type {
@@ -30,7 +31,7 @@ function WarningBadges({ warnings }: { warnings: CadImportWarningRecord[] }) {
   );
 }
 
-export function CadSnapshotDiffPanel({ overview }: { overview: OnshapeOverview | null }) {
+export function CadSnapshotDiffPanel({ overview, catalog }: { overview: OnshapeOverview | null; catalog?: CatalogReview }) {
   const viewModel = useMemo(() => buildCadSnapshotDiffViewModel(overview), [overview]);
   const hasSnapshot = viewModel.currentSnapshot !== null;
   const sourceCopy = hasSnapshot ? getCadConfigurationSourceCopy(viewModel.currentSnapshot?.source ?? "ONSHAPE_API") : null;
@@ -45,7 +46,6 @@ export function CadSnapshotDiffPanel({ overview }: { overview: OnshapeOverview |
     <section className="cad-card cad-snapshot-diff-card" aria-labelledby="cad-snapshot-diff-title">
       <div className="cad-section-heading cad-snapshot-diff-heading">
         <div>
-          <span className="cad-eyebrow">Snapshot diff</span>
           <h3 id="cad-snapshot-diff-title">Onshape change preview</h3>
         </div>
         <span className="cad-preview-pill">{lifecycleCopy?.label ?? "Not started"}</span>
@@ -102,17 +102,22 @@ export function CadSnapshotDiffPanel({ overview }: { overview: OnshapeOverview |
                         <WarningBadges warnings={part.warnings} />
                       </div>
                       <ul className="cad-diff-record-list">
-                        {part.items.map((item) => (
-                          <li className="cad-diff-record" data-status={item.status} key={item.id}>
+                        {part.items.map(item => {
+                          const number = item.catalogNumber;
+                          const match = number && catalog?.parts.get(number);
+                          return <li className="cad-diff-record" data-status={item.status} key={item.id}>
                             <span className="cad-diff-status">{cadSnapshotDiffStatusLabels[item.status]}</span>
-                            <span>
+                            <div>
                               <strong>{item.label}</strong>
                               <small>{item.detail}</small>
+                              {number && (catalog && match
+                                ? <CadRevisionImpact key={match.id} part={match} open={catalog.open} />
+                                : <small>No unique active catalog match for {number}.</small>)}
                               {item.changedFields.length ? <small>Changed: {item.changedFields.join(", ")}</small> : null}
-                            </span>
+                            </div>
                             <WarningBadges warnings={item.warnings} />
-                          </li>
-                        ))}
+                          </li>;
+                        })}
                       </ul>
                     </div>
                   ))}

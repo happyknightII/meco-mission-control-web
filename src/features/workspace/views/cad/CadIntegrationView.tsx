@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { TopbarResponsiveSearch } from "@/features/workspace/shared/filters/TopbarResponsiveSearch";
 import { buildSingleAddMenuAction } from "@/features/workspace/shared/topbar";
 import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
@@ -26,6 +26,7 @@ export { getScopedDocumentRefs, resolveSelectedDocumentRefId };
 export function CadIntegrationView({
   mechanisms = [],
   partDefinitions = [],
+  openCatalogPart,
   onSavePartImage,
   projectId,
   seasonId,
@@ -33,6 +34,7 @@ export function CadIntegrationView({
 }: {
   mechanisms?: MechanismRecord[];
   partDefinitions?: PartDefinitionRecord[];
+  openCatalogPart?: (part: PartDefinitionRecord) => void;
   onSavePartImage?: (partId: string, revision: string, imageUrl: string) => Promise<void>;
   projectId?: string | null;
   seasonId?: string | null;
@@ -40,6 +42,15 @@ export function CadIntegrationView({
 }) {
   const cadWorkflow = useCadStepWorkflow({ projectId, seasonId });
   const [search, setSearch] = useState("");
+  const catalog = useMemo(() => {
+    if (!openCatalogPart) return;
+    const parts = new Map<string, PartDefinitionRecord | null>();
+    for (const part of partDefinitions) {
+      if (part.isArchived || !part.partNumber || (seasonId && part.seasonId !== seasonId && !part.activeSeasonIds?.includes(seasonId))) continue;
+      parts.set(part.partNumber, parts.has(part.partNumber) ? null : part);
+    }
+    return { parts, open: openCatalogPart };
+  }, [openCatalogPart, partDefinitions, seasonId]);
   const stepFileInputRef = useRef<HTMLInputElement>(null);
   const searchTerm = search.trim().toLowerCase();
   const matchingRecords = <T extends { name: string; description?: string | null }>(records: T[]) =>
@@ -94,7 +105,7 @@ export function CadIntegrationView({
         warnings={cadWorkflow.stepWarnings}
       />
 
-      <CadOnshapeIntegrationSection projectId={projectId} seasonId={seasonId} />
+      <CadOnshapeIntegrationSection catalog={catalog} projectId={projectId} seasonId={seasonId} />
     </section>
   );
 }

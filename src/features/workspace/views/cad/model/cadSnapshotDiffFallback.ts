@@ -19,10 +19,6 @@ function normalize(value: unknown) {
   return value === null || value === undefined ? "" : String(value);
 }
 
-function hasChanged<TRecord>(current: TRecord, previous: TRecord, fields: Array<keyof TRecord>) {
-  return fields.some((field) => normalize(current[field]) !== normalize(previous[field]));
-}
-
 function changedFieldNames<TRecord>(current: TRecord, previous: TRecord, fields: Array<keyof TRecord>) {
   return fields.filter((field) => normalize(current[field]) !== normalize(previous[field])).map(String);
 }
@@ -81,6 +77,7 @@ function partDefinitionItem(
     id: `part-definition:${status}:${part.id}`,
     status,
     sourceKind: "part_definition",
+    catalogNumber: status === "changed" || status === "removed" ? part.partNumber : null,
     label: part.name,
     detail: compactList([part.partNumber ? `PN ${part.partNumber}` : "", part.material ?? "", part.configuration ?? "default"]),
     subsystemLabel: "Unassigned subsystem",
@@ -160,7 +157,8 @@ export function buildFallbackItems(
     }
 
     const fields: Array<keyof CadAssemblyNodeRecord> = ["name", "inferredType", "subsystemId", "mechanismId"];
-    items.push(assemblyItem(node, hasChanged(node, previous, fields) ? "changed" : "unchanged", warnings, changedFieldNames(node, previous, fields)));
+    const changed = changedFieldNames(node, previous, fields);
+    items.push(assemblyItem(node, changed.length ? "changed" : "unchanged", warnings, changed));
   });
   previousAssemblies.forEach((node) => {
     if (!currentAssemblyByKey.has(recordKeyForAssembly(node))) {
@@ -176,8 +174,11 @@ export function buildFallbackItems(
       return;
     }
 
-    const fields: Array<keyof CadPartDefinitionRecord> = ["name", "partNumber", "material", "configuration", "missionControlExternalKey"];
-    items.push(partDefinitionItem(part, hasChanged(part, previous, fields) ? "changed" : "unchanged", warnings, changedFieldNames(part, previous, fields)));
+    const fields: Array<keyof CadPartDefinitionRecord> = ["name", "partNumber", "material", "configuration", "versionId", "microversionId"];
+    const changed = changedFieldNames(part, previous, fields);
+    const labels = changed.map(field => field === "versionId" || field === "microversionId"
+      ? `${field === "versionId" ? "Version" : "Microversion"} ${previous[field] || "unknown"} → ${part[field] || "unknown"}` : field);
+    items.push(partDefinitionItem(part, changed.length ? "changed" : "unchanged", warnings, labels));
   });
   previousParts.forEach((part) => {
     if (!partMatcher.hasCurrentPart(part)) {
@@ -196,7 +197,8 @@ export function buildFallbackItems(
     }
 
     const fields: Array<keyof CadPartInstanceRecord> = ["partId", "quantity", "suppressed", "configuration"];
-    items.push(partInstanceItem(instance, hasChanged(instance, previous, fields) ? "changed" : "unchanged", partName, parentNode, warnings, changedFieldNames(instance, previous, fields)));
+    const changed = changedFieldNames(instance, previous, fields);
+    items.push(partInstanceItem(instance, changed.length ? "changed" : "unchanged", partName, parentNode, warnings, changed));
   });
   previousInstances.forEach((instance) => {
     const partName = partNamesById.get(instance.cadPartDefinitionId ?? "") ?? "Unresolved part";

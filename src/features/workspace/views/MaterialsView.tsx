@@ -2,6 +2,7 @@ import { TopbarAction } from "@/features/workspace/shared/topbar/WorkspaceTopbar
 import { ModalDialog } from "@/components/ModalDialog";
 import { ClearResultsButton } from "@/features/workspace/shared/filters/ClearResultsButton";
 import { PitLoanDesk } from "./materials/PitLoanDesk";
+import { useMaterialAvailability } from "./materials/useMaterialAvailability";
 import { MaterialBuildPlan } from "./materials/MaterialBuildPlan";
 import { MATERIALS_GRID_TEMPLATE } from "./materials/materialsTableLayout";
 import { useMemo, useState, type CSSProperties } from "react";
@@ -33,7 +34,7 @@ import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/shared/model/workspa
 import { MATERIAL_CATEGORY_OPTIONS, MATERIAL_STOCK_OPTIONS } from "@/features/workspace/shared/model/workspaceOptions";
 import {
   filterMaterialInventory,
-  isMaterialBelowReorder,
+  reserveGap,
   isMaterialLow,
   sortMaterialInventory,
   type MaterialSortDirection,
@@ -65,11 +66,26 @@ export function MaterialsView({
   const categoryOptions = MATERIAL_CATEGORY_OPTIONS.filter((option) => (option.id === "tool") === isToolsView);
   const itemLabel = isToolsView ? "Tool" : "Material";
   const itemLabelPlural = isToolsView ? "tools" : "materials";
-  const inventoryItems = useMemo(
+  const items = useMemo(
     () => bootstrap.materials.filter((item) => (item.category === "tool") === isToolsView),
     [bootstrap.materials, isToolsView],
   );
-  const lowStock = onReorder ? inventoryItems.filter(isMaterialLow) : [];
+  const { materials: inventoryItems, error: stockError } = useMaterialAvailability(items, isToolsView);
+  const lowStock = useMemo(() => {
+    if (!onReorder || isToolsView) return [];
+    const byMaterial = new Map<string, PurchaseItemRecord[]>();
+    for (const order of bootstrap.purchaseItems) {
+      if (!order.materialId) continue;
+      const rows = byMaterial.get(order.materialId) ?? [];
+      rows.push(order);
+      byMaterial.set(order.materialId, rows);
+    }
+    return inventoryItems.filter(isMaterialLow).map(item => {
+      const pending = openMaterialOrders(item, byMaterial.get(item.id) ?? []);
+      const deficit = reserveGap(item);
+      return { item, pending, deficit, quantity: additionalPurchase(deficit, pending, wholeUnits(item.unit)) };
+    });
+  }, [onReorder, inventoryItems, isToolsView, bootstrap.purchaseItems]);
   const [search, setSearch] = useState("");
   const [name, setName] = useState<FilterSelection>([]);
   const [category, setCategory] = useState<FilterSelection>([]);
@@ -181,27 +197,29 @@ export function MaterialsView({
         </WorkspaceTopbarControls>
       </AppTopbarSlotPortal>
 
+      {stockError && <p role="alert">{stockError}</p>}
       {reordering && onReorder && <ModalDialog label="Reorder low stock" onClose={() => setReordering(false)}>
         <section className="modal-card modal-panel-surface stock-dialog">
           <div className="panel-header compact-header">
             <h2>Reorder low stock</h2>
             <button type="button" className="icon-button" onClick={() => setReordering(false)}>Close</button>
           </div>
-          {lowStock.map(item => {
-            const pending = openMaterialOrders(item, bootstrap.purchaseItems);
-            const deficit = item.reorderPoint === null || item.onHandQuantity === null ? null : item.reorderPoint - item.onHandQuantity;
-            const quantity = additionalPurchase(deficit, pending, wholeUnits(item.unit));
+          {!lowStock.length && <p>No verified low stock.</p>}
+          {lowStock.map(({ item, pending, deficit, quantity }) => {
             return <fieldset key={item.id}>
-              <legend>{item.name} · {item.onHandQuantity} / {item.reorderPoint} {item.unit}</legend>
+              <legend>{item.name} · {deficit ? deficit + " " + item.unit + " short" : "At reorder point"}</legend>
+              <p>{item.onHandQuantity} on hand · {item.held} held for events · Reorder point {item.reorderPoint ?? "unset"}</p>
               {onReviewOrder && pending.map(({ order, remaining }) =>
                 <button type="button" key={order.id} className="secondary-action"
                   onClick={() => { setReordering(false); onReviewOrder(order); }}>
                   Review {order.purchaseOrderNumber || order.title} · {order.orderStatus} · {remaining === null ? "Quantity unknown" : remaining + " " + item.unit + " open"}
                 </button>)}
-              <button className="secondary-action" type="button"
-                onClick={() => { setReordering(false); onReorder(item, quantity ? Math.max(1, quantity) : undefined); }}>
-                {quantity ? `Reorder · ${Math.max(1, quantity)} ${item.unit}` : "Request additional stock"}
-              </button>
+              {quantity === null ? <p>Verify open quantities before buying.</p>
+                : !quantity && pending.length ? <p>Open requests cover the gap. Check delivery before buying more.</p>
+                : <button className="secondary-action" type="button"
+                  onClick={() => { setReordering(false); onReorder(item, quantity || undefined); }}>
+                  {quantity ? `Review purchase · ${quantity} ${item.unit}` : "Request additional stock"}
+                </button>}
             </fieldset>;
           })}
         </section>
@@ -270,13 +288,15 @@ export function MaterialsView({
         </div>
 
         {materialPagination.pageItems.map((material) => {
-          const isBelowReorder = isMaterialBelowReorder(material);
+          const gap = reserveGap(material);
+          const isBelowReorder = gap !== null && gap > 0;
           const isUnknown = material.onHandQuantity === null;
           const isLow = isMaterialLow(material);
           const stockStatus = isUnknown ? "Quantity unknown"
             : isToolsView ? "In inventory"
+            : material.held === null ? "Check holds"
+            : isLow ? <span className={getStatusPillClassName("critical")}>{isBelowReorder ? gap + " short" : "At reorder"}</span>
             : material.reorderPoint === null ? "Reorder point not set"
-            : isLow ? <span className={getStatusPillClassName("critical")}>Low stock</span>
             : "Stock OK";
 
           return (
@@ -289,7 +309,7 @@ export function MaterialsView({
               title={`Edit ${material.name}`}
               type="button"
             >
-              <ResourceRecordCell label={itemLabel} photoUrl={material.photoUrl} name={material.name} subtitle={material.notes.trim()} />
+              <ResourceRecordCell label={itemLabel} photoUrl={material.photoUrl} name={material.name} subtitle={[material.held ? material.held + " " + material.unit + " held for events" : "", material.notes.trim()].filter(Boolean).join(" · ")} />
               <TableCell label="Category">{material.category}</TableCell>
               <TableCell label={isToolsView ? "On hand" : "On hand / reorder"} valueClassName={isBelowReorder ? "materials-stock-below-reorder" : undefined}>
                 {isToolsView ? material.onHandQuantity ?? "Unknown" : `${material.onHandQuantity ?? "Unknown"} / ${material.reorderPoint ?? "Not set"}`}

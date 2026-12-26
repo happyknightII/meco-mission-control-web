@@ -1,3 +1,4 @@
+import { stockBalance } from "./materials/materialSupplyPlan";
 import type { MaterialRecord } from "@/types/recordsInventory";
 import { filterSelectionIncludes } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 
@@ -14,14 +15,21 @@ export interface MaterialInventoryFilters {
 export type MaterialSortField = "name" | "category" | "quantity" | "location" | "vendor" | "status";
 export type MaterialSortDirection = "ascending" | "descending";
 
-type MaterialStockValues = Pick<MaterialRecord, "onHandQuantity" | "reorderPoint">;
+type MaterialStockValues = Pick<MaterialRecord, "onHandQuantity" | "reorderPoint"> & { held?: number | null };
+
+export function reserveGap({ onHandQuantity, reorderPoint, held = 0 }: MaterialStockValues) {
+  const balance = stockBalance(onHandQuantity, held);
+  if (balance === null || (reorderPoint === null && balance >= 0)) return null;
+  return stockBalance(reorderPoint ?? 0, balance);
+}
 
 export function isMaterialBelowReorder(material: MaterialStockValues) {
-  return material.onHandQuantity !== null && material.reorderPoint !== null && material.onHandQuantity < material.reorderPoint;
+  return (reserveGap(material) ?? 0) > 0;
 }
 
 export function isMaterialLow(material: MaterialStockValues) {
-  return material.onHandQuantity !== null && material.reorderPoint !== null && material.onHandQuantity <= material.reorderPoint;
+  const gap = reserveGap(material);
+  return gap !== null && gap >= 0;
 }
 
 export function matchesMaterialStockFilter(material: MaterialStockValues, filters: string[]) {
@@ -29,7 +37,7 @@ export function matchesMaterialStockFilter(material: MaterialStockValues, filter
     return true;
   }
 
-  const isUnknown = material.onHandQuantity === null;
+  const isUnknown = material.onHandQuantity === null || material.held === null;
   const isBelowReorder = isMaterialBelowReorder(material);
   const isLowStock = isMaterialLow(material);
 
@@ -54,8 +62,8 @@ function preferredVendor(material: MaterialRecord, vendorNames: Record<string, s
   return material.preferredVendorId ? vendorNames[material.preferredVendorId] ?? "Unknown vendor" : "No preferred vendor";
 }
 
-export function filterMaterialInventory(
-  materials: MaterialRecord[],
+export function filterMaterialInventory<T extends MaterialRecord>(
+  materials: T[],
   filters: MaterialInventoryFilters,
   vendorNames: Record<string, string> = {},
 ) {
@@ -85,8 +93,8 @@ export function filterMaterialInventory(
 
 const compareText = new Intl.Collator(undefined, { numeric: true }).compare;
 
-export function sortMaterialInventory(
-  materials: MaterialRecord[],
+export function sortMaterialInventory<T extends MaterialRecord>(
+  materials: T[],
   field: MaterialSortField,
   direction: MaterialSortDirection,
   vendorNames: Record<string, string> = {},

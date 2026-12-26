@@ -7,7 +7,6 @@ import {
   getCadConfigurationLifecycleCopy,
   getCadConfigurationSourceCopy,
 } from "@/features/workspace/shared/model/cadSourceModel";
-import { CadSnapshotDiffPanel } from "./CadSnapshotDiffPanel";
 
 const EMPTY_ASSEMBLY_NODES: OnshapeOverview["assemblyNodes"] = [];
 const EMPTY_PART_DEFINITIONS: OnshapeOverview["partDefinitions"] = [];
@@ -36,7 +35,7 @@ function parentAssemblyName(assemblyNodeNamesById: ReadonlyMap<string, string>, 
   return assemblyNodeNamesById.get(assemblyNodeId) ?? "No parent";
 }
 
-export function CadDataPanels({ overview }: { overview: OnshapeOverview | null }) {
+export function CadDataPanels({ overview, children }: { overview: OnshapeOverview | null; children: React.ReactNode }) {
   const snapshots = overview?.snapshots ?? EMPTY_SNAPSHOTS;
   const nodes = overview?.assemblyNodes ?? EMPTY_ASSEMBLY_NODES;
   const partDefinitions = overview?.partDefinitions ?? EMPTY_PART_DEFINITIONS;
@@ -98,7 +97,7 @@ export function CadDataPanels({ overview }: { overview: OnshapeOverview | null }
         </section>
       </div>
 
-      <CadSnapshotDiffPanel overview={overview} />
+      {children}
 
       <section className="cad-card">
         <div className="cad-section-heading">

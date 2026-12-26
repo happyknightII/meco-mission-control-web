@@ -7,6 +7,9 @@ import {
   fetchOnshapeOverview,
   runOnshapeImport,
 } from "../api/onshapeCadApi";
+import type { CatalogReview } from "./CadRevisionImpact";
+import { useCadComparison } from "../hooks/useCadComparison";
+import { CadSnapshotDiffPanel } from "./CadSnapshotDiffPanel";
 import { CadDataPanels } from "./CadDataPanels";
 import { CadLinkSyncPanel } from "./CadLinkSyncPanel";
 import { CadMeetingAutomation } from "./CadMeetingAutomation";
@@ -21,9 +24,11 @@ import { parseOnshapeUrl } from "../model/onshapeUrlParser";
 import { defaultOnshapeOverview, getScopedDocumentRefs, resolveSelectedDocumentRefId } from "../model/onshapeIntegrationState";
 
 export function CadOnshapeIntegrationSection({
+  catalog,
   projectId,
   seasonId,
 }: {
+  catalog?: CatalogReview;
   projectId?: string | null;
   seasonId?: string | null;
 }) {
@@ -49,6 +54,7 @@ export function CadOnshapeIntegrationSection({
   );
   const selectedDocumentRef = scopedDocumentRefs.find((ref) => ref.id === selectedDocumentRefId) ?? null;
   const documentRefId = selectedDocumentRef?.id;
+  const snapshots = useCadComparison(overview, documentRefId);
   const estimate = syncEstimate?.documentRefId === documentRefId && syncEstimate?.syncLevel === syncLevel
     ? syncEstimate : null;
   const latestSnapshot = overview.snapshots.find(snapshot => snapshot.onshapeDocumentRefId === documentRefId &&
@@ -202,7 +208,10 @@ export function CadOnshapeIntegrationSection({
 
       <CadSyncHistoryPanel overview={overview} />
 
-      <CadDataPanels overview={overview} />
+      {documentRefId && !overviewError && (!snapshots ? <p role="status">Reading saved snapshots…</p> :
+        snapshots.current && snapshots.comparison ? <CadDataPanels overview={snapshots.current}>
+          <CadSnapshotDiffPanel overview={snapshots.comparison} catalog={catalog} />
+        </CadDataPanels> : <p role="alert">Could not compare saved snapshots. Refresh to retry.</p>)}
     </section>
   );
 }

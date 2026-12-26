@@ -38,6 +38,7 @@ export function WorkspaceCadSection(props: WorkspaceContentPanelsViewProps) {
             partDefinitions={props.bootstrap.partDefinitions} onSavePartImage={props.savePartImage} />
         ) : <CadIntegrationView
           key={scopeKey}
+          openCatalogPart={props.openEditPartDefinitionModal}
           onSavePartImage={props.savePartImage}
           mechanisms={Object.values(props.mechanismsById)}
           partDefinitions={Object.values(props.partDefinitionsById)}

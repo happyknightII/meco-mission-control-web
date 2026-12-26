@@ -55,7 +55,11 @@ export function additionalPurchase(shortage: number | null, pending: ReturnType<
   return Math.max(0, discrete ? Math.ceil(gap) : gap);
 }
 
-export function materialSupplyPlan(material: MaterialRecord, purchases: PurchaseItemRecord[], builds: number, perBuild: number, neededBy: string, keepReserve: boolean, held: number, extra: Demand[] = []) {
+export function stockBalance(onHand: number | null, held: number | null) {
+  return onHand === null || held === null ? null : ledgerQuantity(onHand - held);
+}
+
+export function materialSupplyPlan(material: MaterialRecord, purchases: PurchaseItemRecord[], builds: number, perBuild: number, neededBy: string, keepReserve: boolean, held: number | null, extra: Demand[] = []) {
   const requests = [{ label: "Builds", day: neededBy, quantity: String(builds * perBuild) }, ...extra];
   const demand = ledgerQuantity(requests.reduce((sum, row) => sum + ledgerQuantity(Number(row.quantity)), 0));
   const discrete = wholeUnits(material.unit);
@@ -66,7 +70,7 @@ export function materialSupplyPlan(material: MaterialRecord, purchases: Purchase
   const days = [...new Set(requests.map(row => row.day))].sort();
   const cutoff = days[days.length - 1];
   const reserve = keepReserve ? material.reorderPoint : 0;
-  const balance = material.onHandQuantity === null ? null : ledgerQuantity(material.onHandQuantity - held);
+  const balance = stockBalance(material.onHandQuantity, held);
   const available = balance === null ? null : Math.max(0, balance);
   const uncoveredHolds = balance === null ? null : Math.max(0, -balance);
   function shortage(required: number, arriving = 0) {

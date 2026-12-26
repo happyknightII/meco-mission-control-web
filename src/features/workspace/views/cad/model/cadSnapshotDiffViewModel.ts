@@ -47,14 +47,10 @@ function previousSnapshotFor(overview: OnshapeOverview, currentSnapshot: CadSnap
   }
 
   const snapshots = overview.snapshots ?? EMPTY_SNAPSHOTS;
-  if (currentSnapshot.previousSnapshotId) {
-    return snapshots.find((snapshot) => snapshot.id === currentSnapshot.previousSnapshotId) ?? null;
-  }
-
-  return sortedSnapshots(snapshots).find((snapshot) => (
-    snapshot.id !== currentSnapshot.id &&
+  return snapshots.find(snapshot =>
+    snapshot.id === currentSnapshot.previousSnapshotId &&
     snapshot.onshapeDocumentRefId === currentSnapshot.onshapeDocumentRefId
-  )) ?? null;
+  ) ?? null;
 }
 
 function recordWarningsFromIds(warningsById: ReadonlyMap<string, CadImportWarningRecord>, ids: string[] | undefined) {
